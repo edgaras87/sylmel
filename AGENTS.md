@@ -1,0 +1,35 @@
+# Project Agent Guidelines
+
+## Git & Commit Workflow
+
+- **Default branch:** `main`.
+- **Atomic, focused commits:** Keep each commit to one logical change—do not bundle unrelated config, features, refactors, or docs together, and never mix agent/tooling changes with project-truth commits. When multiple independent changes exist, stage and propose them as separate sequential commits.
+- **Stage and propose before committing:** When a logical set of changes is complete:
+  1. Stage the relevant files (`git add ...`).
+  2. Summarize what is staged in chat.
+  3. Propose a commit message and wait for explicit user confirmation (e.g., `"commit"`) before running `git commit`.
+- **Never commit or push autonomously:** Do not run `git commit` or `git push` unless the user explicitly confirms.
+
+## Commit Message Format (Conventional Commits)
+
+Use [Conventional Commits](https://www.conventionalcommits.org/):
+
+```text
+<type>(<optional-scope>): <short imperative description>
+
+[optional body explaining WHY the change was made]
+```
+
+- **Allowed types:** `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `build`, `ci`, `perf`, `style`, `revert`.
+- **Scopes (separating tooling from project truth):**
+  - **Reserved non-product scopes** (always use these for harness/tooling work so it stays distinct from product history):
+    - `agents` — `AGENTS.md`, `.agents/` (rules, skills, hooks, agent docs)
+    - `git` — `.githooks/` and Git workflow plumbing
+    - `repo` — base repository config (`.editorconfig`, `.gitattributes`, `.gitignore`)
+  - **Project-truth commits:** Scope is optional—include a domain scope when a change clearly targets one area (e.g., `feat(auth): ...`, `docs(api): ...`), or omit it for broad changes.
+- **Subject line:** Imperative mood (*"add ..."*, *"fix ..."*, not *"added ..."*), lowercase start after `: `, ideally ≤ 72 characters, no trailing period.
+- **Body:** Optional—omit for trivial changes; include when the *why*, tradeoffs, or context isn't obvious from the diff.
+- **Git hook enforcement:** `.githooks/commit-msg` validates commit messages automatically. On a fresh clone, enable it with:
+  ```bash
+  git config core.hooksPath .githooks
+  ```
