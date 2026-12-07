@@ -1,0 +1,35 @@
+#!/usr/bin/env sh
+# Validate commit messages against Conventional Commits (optional scope).
+
+set -eu
+
+MSG_FILE="$1"
+FIRST_LINE="$(head -n 1 "$MSG_FILE" | tr -d '\r')"
+
+# Allow Git-generated merge and revert messages.
+case "$FIRST_LINE" in
+  Merge\ *|Revert\ *)
+    exit 0
+    ;;
+esac
+
+PATTERN='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+$'
+
+if ! printf '%s\n' "$FIRST_LINE" | grep -Eq "$PATTERN"; then
+  cat >&2 <<EOF
+Invalid commit message:
+  $FIRST_LINE
+
+Expected Conventional Commits format:
+  <type>(<optional-scope>): <short imperative description>
+
+Allowed types:
+  feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+
+Examples:
+  chore: initialize repository configuration
+  docs(guide): add commit workflow notes
+  feat(auth): add token refresh endpoint
+EOF
+  exit 1
+fi
