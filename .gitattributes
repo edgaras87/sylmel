@@ -1,0 +1,10 @@
+# ======================================================================
+# Hygiene Base — any repo, from day zero
+# ======================================================================
+
+# Set default behavior to automatically normalize line endings.
+* text=auto eol=lf
+
+# ======================================================================
+# Stack Overlays — appended below this line when the repo first builds on its stack
+# ======================================================================
