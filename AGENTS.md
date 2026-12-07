@@ -33,3 +33,16 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
   ```bash
   git config core.hooksPath .githooks
   ```
+
+## Rules & Decisions Convention
+
+Keep active rules and historical rationale separate so nothing is maintained twice:
+
+- **Active rules (`what` & `how`):** Live in `AGENTS.md` (or nested `subdir/AGENTS.md` / `.agents/skills/` as the repo grows). Keep bullets short and imperative with at most a brief inline *"why"*; never duplicate rule details into another doc.
+- **Small *"why"*:** Capture in the Git commit message body.
+- **Major *"why"* (write-once ADRs):** When a decision involves real tradeoffs we shouldn't re-litigate later, write a short immutable ADR (`Status`, `Date`, `Context`, `Decision`, `Consequences`):
+  - Project truth → `docs/decisions/NNNN-<slug>.md`
+  - Agent / repo tooling → `.agents/decisions/NNNN-<slug>.md`
+  - Never edit old ADRs for later tweaks; if a decision changes, write a new ADR and mark the old one `Superseded by NNNN`.
+- **Orientation map:** Don't create an index until there are 5+ rule/doc/skill files; then keep a pointer-only table (links + 1-line purpose, no duplicated rules).
+
