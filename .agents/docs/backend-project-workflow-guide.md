@@ -6,7 +6,32 @@ A personal quick-reference for taking a backend project from an initial idea to 
 
 ---
 
-## 1. How Real-Life Backend Requirements Take Shape
+## 1. Start-to-Code Sequence (Where to Begin)
+
+Follow this exact order whenever starting a new backend project from scratch:
+
+```text
+Step 0: Project Idea & Goal (in chat — no file yet)
+        Pick the domain + why you're building it (learning, real tool, portfolio).
+        If unsure, brainstorm / run `/grill-me` first to narrow down an idea.
+   │
+   ▼
+Step 1: Product Brief  ──▶  docs/OVERVIEW.md  (≤ 1 page)
+        Problem, 3–5 core use cases, key business rules, v1 non-goals, stack.
+   │
+   ▼
+Step 2: Roadmap  ──▶  docs/ROADMAP.md
+        Turn those use cases into ordered vertical slices (Slice 0, 1, 2...)
+        + the 5-line "Current Status" block at the top.
+   │
+   ▼
+Step 3: Build Slice 0 (Walking Skeleton)
+        First real code: app boots, DB connects, /health works, 1 test passes, README.md.
+```
+
+---
+
+## 2. How Real-Life Backend Requirements Take Shape
 
 In production teams, you don't start by inventing random REST endpoints or database tables. Requirements move through **4 short stages**:
 
@@ -24,7 +49,7 @@ In production teams, you don't start by inventing random REST endpoints or datab
 
 ---
 
-## 2. Splitting Work: Vertical Slices Over Horizontal Layers
+## 3. Splitting Work: Vertical Slices Over Horizontal Layers
 
 **Avoid horizontal splitting** (*"Week 1: all DB tables, Week 2: all repositories, Week 3: all endpoints"*). You get nothing runnable until the end, and early schema guesses are usually wrong.
 
@@ -41,7 +66,7 @@ Instead, split into **vertical slices**—small, end-to-end features touching **
 
 ---
 
-## 3. What to Document — and When
+## 4. What to Document — and When
 
 Let **code, DB migrations, tests, and OpenAPI specs** act as the source of truth for low-level details. Keep only **4 short project-truth files**:
 
@@ -56,7 +81,7 @@ Let **code, DB migrations, tests, and OpenAPI specs** act as the source of truth
 
 ---
 
-## 4. In-Repo Roadmap vs. External Tracker (Solo + AI)
+## 5. In-Repo Roadmap vs. External Tracker (Solo + AI)
 
 | Dimension | In-repo (`docs/ROADMAP.md`) | External tracker (GitHub Issues, Linear, Notion) |
 | :--- | :--- | :--- |
@@ -70,7 +95,7 @@ Let **code, DB migrations, tests, and OpenAPI specs** act as the source of truth
 
 ---
 
-## 5. The 2-Minute "Stop & Resume" Ritual
+## 6. The 2-Minute "Stop & Resume" Ritual
 
 This guarantees you—and a fresh AI session—can pick up cleanly after a day, a week, or a month.
 
@@ -92,7 +117,7 @@ Update the top of `docs/ROADMAP.md` (or ask the agent to update it before ending
 
 ---
 
-## 6. Minimal Starter Templates
+## 7. Minimal Starter Templates
 
 ### `docs/OVERVIEW.md` (≤ 1 page)
 
