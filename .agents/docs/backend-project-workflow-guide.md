@@ -16,8 +16,8 @@ Step 0: Project Idea & Goal (in chat — no file yet)
         If unsure, brainstorm / run `/grill-me` first to narrow down an idea.
    │
    ▼
-Step 1: Product Brief  ──▶  docs/OVERVIEW.md  (≤ 1 page)
-        Problem, 3–5 core use cases, key business rules, v1 non-goals, stack.
+Step 1: Product Brief & Business Story  ──▶  docs/OVERVIEW.md  (≤ 1 page)
+        Business story (who & how it operates), 3–5 core use cases, key rules, v1 non-goals, stack.
    │
    ▼
 Step 2: Roadmap  ──▶  docs/ROADMAP.md
@@ -124,8 +124,8 @@ Update the top of `docs/ROADMAP.md` (or ask the agent to update it before ending
 ```markdown
 # <Project Name> — Overview
 
-## Problem & Goal
-2–3 sentences describing what this backend does and who uses it.
+## Business Story & Goal
+3–5 bullets describing the business, who uses it, and the real-life flow that drives your system boundaries.
 
 ## Core Use Cases (v1)
 1. ...
