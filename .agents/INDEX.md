@@ -5,10 +5,13 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 
 ## Active Rules & Enforcement
 
-| File | Applies when | Covers |
+| Rule / Topic | Where it lives | Applies when |
 | :--- | :--- | :--- |
-| [AGENTS.md](../AGENTS.md) | Always (every session) | Git/commit workflow, Conventional Commits scopes, rules & ADR convention |
-| [.githooks/commit-msg](../.githooks/commit-msg) | Every `git commit` | Automated validation of Conventional Commit format & reserved scopes |
+| Git & commit workflow | [AGENTS.md](../AGENTS.md#git--commit-workflow) | Always |
+| Conventional Commits & scopes | [AGENTS.md](../AGENTS.md#commit-message-format-conventional-commits) | Always |
+| Commit message validation | [.githooks/commit-msg](../.githooks/commit-msg) | Every `git commit` |
+| Rules & decisions convention | [AGENTS.md](../AGENTS.md#rules--decisions-convention) | Always |
+| Step-by-step execution | [AGENTS.md](../AGENTS.md#step-by-step-execution) | Always |
 
 ## On-Demand Skills
 
