@@ -28,4 +28,5 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | File | Purpose |
 | :--- | :--- |
 | [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
+| [backend-project-workflow-guide.md](docs/backend-project-workflow-guide.md) | How to design, vertically slice, document, and stop/resume a solo backend project |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
