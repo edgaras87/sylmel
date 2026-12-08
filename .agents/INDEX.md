@@ -1,0 +1,31 @@
+# Rules & Decisions Map
+
+Pointer-only overview of all active rules, enforcement hooks, skills, guides, and decision records in this repository.
+*(No rule details are duplicated here—follow the links for the source of truth.)*
+
+## Active Rules & Enforcement
+
+| File | Applies when | Covers |
+| :--- | :--- | :--- |
+| [AGENTS.md](../AGENTS.md) | Always (every session) | Git/commit workflow, Conventional Commits scopes, rules & ADR convention |
+| [.githooks/commit-msg](../.githooks/commit-msg) | Every `git commit` | Automated validation of Conventional Commit format & reserved scopes |
+
+## On-Demand Skills
+
+*None yet.* Repeatable multi-step playbooks will live under `.agents/skills/<name>/SKILL.md`.
+
+## Decision Records (ADRs)
+
+| ADR | Area | Status | Summary |
+| :--- | :--- | :--- | :--- |
+| [0001: Git Workflow & Tooling Separation](decisions/0001-git-workflow-and-tooling-separation.md) | Tooling | Provisional | `AGENTS.md` + `.agents/`, reserved commit scopes, human-confirmed commits, zero-dep Git hook |
+| [0002: Rules & Decisions Convention](decisions/0002-rules-and-decisions-convention.md) | Tooling | Provisional | Separate active rules from write-once ADRs; `Provisional → Accepted → Superseded` lifecycle |
+
+*(Product ADRs will go under `docs/decisions/` once product work begins.)*
+
+## Reference Guides
+
+| File | Purpose |
+| :--- | :--- |
+| [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
+| [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |

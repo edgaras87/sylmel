@@ -14,7 +14,7 @@ Documentation drifts when the same rule is written in two places (once as a rule
 | **Occasional multi-step procedure** | `.agents/skills/<name>/SKILL.md` | Updated only when the procedure changes |
 | **Small *"why"* (tweak / fix)** | Git commit message body | Zero (written once at commit time) |
 | **Major *"why"* (real tradeoffs)** | Write-once ADR (`docs/decisions/` or `.agents/decisions/`) | Near-zero (immutable once accepted) |
-| **Orientation / "idea map"** | Pointer-only table once 5+ files exist (or ask the agent live) | Minimal (links only, no copied rules) |
+| **Orientation / "idea map"** | [.agents/INDEX.md](../INDEX.md) (pointer-only table, updated as files/statuses change) | Minimal (links only, no copied rules) |
 
 ### Keeping Product vs. Tooling Separate
 
@@ -90,4 +90,4 @@ Examples in this repo: [ADR 0001](../decisions/0001-git-workflow-and-tooling-sep
    - Area-specific rules → `subdir/AGENTS.md` (loaded only when working in that folder).
    - Long repeatable runbooks → `.agents/skills/<name>/SKILL.md` (loaded on demand).
 3. **Prune automated rules:** Once a rule is enforced automatically by a formatter, linter, or Git hook, trim the prose.
-4. **Stay oriented without stale maps:** Don't build an index until you have 5+ rule/skill/doc files. Until then (and anytime after), you can ask the agent to scan and map all active rules and ADRs on the fly.
+4. **Stay oriented & prune regularly:** Use [.agents/INDEX.md](../INDEX.md) for the full picture of rules, skills, hooks, and ADR statuses, and periodically ask the agent to audit active rules and `Provisional` ADRs for anything stale, redundant, or ready to automate/delete.

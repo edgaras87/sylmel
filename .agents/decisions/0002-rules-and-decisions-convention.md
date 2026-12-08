@@ -15,8 +15,8 @@ As project and agent rules grow, we want a reliable way to remember *why* conven
    Record significant decisions in short ADRs under `docs/decisions/` (project truth) or `.agents/decisions/` (agent/repo tooling).
 3. **Use `Provisional` → `Accepted` → `Superseded` lifecycle:**
    New ADRs may stay `Provisional` across initial sessions while tested in practice and edited freely. Once `Accepted`, minor clarifications are fine in place, while actual decision changes are recorded in a new ADR that supersedes the old one.
-4. **Defer orientation maps until needed:**
-   Avoid maintaining an index file while the repo has fewer than 5 rule/doc/skill files; when needed later, keep it strictly pointer-only (links + 1-line purpose).
+4. **Maintain a pointer-only orientation map (`.agents/INDEX.md`):**
+   Keep a single lightweight index listing active rule files, enforcement hooks, skills, guides, and ADRs (with status) using links and 1-line summaries only—never duplicating rule prose.
 
 ## Consequences
 
