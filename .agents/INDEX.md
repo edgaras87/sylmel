@@ -33,5 +33,6 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | :--- | :--- |
 | [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
 | [backend-project-workflow-guide.md](docs/backend-project-workflow-guide.md) | How to design, vertically slice, document, and stop/resume a solo backend project |
+| [preparation-roadmap.md](docs/preparation-roadmap.md) | Pre-execution checklist for this project (harness prep + framing handoff to `docs/ROADMAP.md`) |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
 | [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend strategy: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |
