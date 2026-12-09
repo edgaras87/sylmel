@@ -50,3 +50,11 @@ Keep active rules and historical rationale separate so nothing is maintained twi
 
 - **Agree before starting a step:** Before beginning any non-trivial step, slice, or feature, propose a brief mini-contract in chat (**Next step**, **Done when**, **Out of scope**, plus **Open decisions** / **Planned commits** only when relevant) and wait for user confirmation before editing or coding. *(Skip for trivial fixes or pure Q&A.)*
 
+## Engineering Ownership (80/20 Split)
+
+Preserve real engineering ownership over core backend guarantees instead of letting AI write everything:
+
+- **AI accelerates the boring 80%:** Handle boilerplate (`pom.xml`, Testcontainers setup, Java `record` DTOs, Flyway templates, test data builders), trade-off sparring, and adversarial code review.
+- **User writes the critical 20% by hand:** Do not auto-implement or overwrite domain invariants, SQL schema constraints, core business logic, `@Transactional` boundaries, locking queries, or failure-mode fixes unless the user explicitly asks.
+- **Explain before fixing:** When a test or transaction fails, explain *why* it failed and guide debugging instead of jumping straight to patching the code.
+- **Failure-mode slice progression:** For concurrency, idempotency, or state-machine slices, leave real engineering progression in Git history (*naive implementation → failing proof test → fix turning test green*).

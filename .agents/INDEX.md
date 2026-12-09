@@ -12,6 +12,7 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | Commit message validation | [.githooks/commit-msg](../.githooks/commit-msg) | Every `git commit` |
 | Rules & decisions convention | [AGENTS.md](../AGENTS.md#rules--decisions-convention) | Always |
 | Step-by-step execution | [AGENTS.md](../AGENTS.md#step-by-step-execution) | Always |
+| Engineering ownership (80/20 split) | [AGENTS.md](../AGENTS.md#engineering-ownership-8020-split) | Always |
 
 ## On-Demand Skills
 
@@ -33,3 +34,4 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
 | [backend-project-workflow-guide.md](docs/backend-project-workflow-guide.md) | How to design, vertically slice, document, and stop/resume a solo backend project |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
+| [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend strategy: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |
