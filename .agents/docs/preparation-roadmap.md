@@ -16,7 +16,8 @@ Personal pre-execution checklist for this project—tracks repo/agent setup and 
 ## 2. Project Framing
 
 ### 2a. Decide (in chat — no files yet)
-- [ ] Pick 1 core backend failure mode + boring domain (tightly scoped bounded context)
+- [x] Pick 1 core backend failure mode *(Concurrency & overselling: 50 threads fighting for the last 5 items)*
+- [ ] Brainstorm and pick the business domain & actors/scenario for this failure mode
 - [ ] Agree on core v1 use cases, 1 headline invariant, and explicit non-goals *(per-endpoint invariants wait for Slice 1+)*
 - [ ] Confirm local stack & toolchain (Java version, Maven, Spring Boot, PostgreSQL via Podman/Docker)
 
