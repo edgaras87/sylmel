@@ -1,0 +1,61 @@
+# Layered DDD Guide (v1)
+
+Personal method for building a backend system iteratively using Domain-Driven Design (DDD) and layered complexity—starting small and evolving through shippable releases.
+
+*(Status: **v1 — evolving**. Refine from real practice after testing each stage. Opt-in reference only—not active rules.)*
+
+---
+
+## 1. Core Idea: Layered Complexity, Not Big Bang
+
+Instead of building either an isolated textbook utility or an overwhelming full platform upfront, build a **Modular Monolith** in layered releases (`v1`, `v2`, `v3`…):
+
+- **Release `v1`** solves one complete, high-signal business flow end-to-end with minimal infrastructure.
+- **Later releases (`v2`, `v3`…)** deliberately layer in new bounded contexts and infrastructure (e.g., Transactional Outbox, Kafka, Auth, Observability) only when a real domain boundary or failure mode justifies them.
+
+---
+
+## 2. Two-Level Structure
+
+Keep whole-system strategy separate from current-release execution:
+
+| Level | Lives in | Scope |
+| :--- | :--- | :--- |
+| **Strategic Framing** | `docs/OVERVIEW.md` (+ `docs/decisions/`) | Whole business: Ubiquitous Language, Subdomains (Core / Supporting / Generic), Bounded Contexts, Context Map, and high-level release placement (`v1` / `v2` / `v3`). |
+| **Version Execution** | `docs/ROADMAP.md` | **Active release only:** Tactical DDD (Aggregates, invariants, domain events), vertical slices, and failure-mode proof tests. Future versions stay as brief 2–3 line placeholders ("marks"). |
+
+---
+
+## 3. The Iterative Loop
+
+Strategic design is a **hypothesis**, not a stone tablet. Building a release always reveals truths you cannot see on a whiteboard—so revisit the strategic map after every version:
+
+```text
+Strategic DDD Framing (lightweight whole-business map)
+        │
+        ▼
+Build Release vN (vertical slices, invariants, proof tests → tag vN.0)
+        │
+        ▼
+Post-Release Strategic Check-in (what did vN teach us? keep or reframe Context Map)
+        │
+        ▼
+Plan & Build Release vN+1 ...
+```
+
+If a check-in reveals a boundary or term was wrong, update `docs/OVERVIEW.md` and—when the shift is significant—capture *why* in a short ADR under `docs/decisions/`.
+
+---
+
+## 4. Practical Guardrails
+
+- **Strategic DDD first, tactical only where invariants live:** Start with Ubiquitous Language, Subdomains, and Bounded Contexts. Avoid premature tactical bloat (wrapping every primitive in a Value Object or adding mapping layers before real complexity exists).
+- **YAGNI for infra, DDD for boundaries:** Keep bounded contexts cleanly separated by package/module and explicit contracts or in-process domain events. Do **not** build empty broker interfaces or stub auth layers in `v1`—just mark where future layers will plug in.
+- **Every release is shippable:** End each version with passing proof tests, concise docs, and a Git tag (`v1.0`, `v2.0`…) so it stands on its own as a complete portfolio milestone.
+
+---
+
+## 5. Untested Later Stages *(Abstract — To Refine in Practice)*
+
+- **Post-release check-in protocol:** Concrete questions to audit module boundaries, Ubiquitous Language drift, and next-layer readiness after `v1.0`.
+- **Cross-version evolution:** Patterns for promoting in-process domain events to Transactional Outbox + broker, or extracting a bounded context into a separate service.

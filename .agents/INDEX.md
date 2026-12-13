@@ -29,9 +29,12 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 
 ## Reference Guides
 
+*(Opt-in personal guides under `.agents/docs/`—agents do not read these proactively unless asked.)*
+
 | File | Purpose |
 | :--- | :--- |
 | [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
+| [layered-ddd-guide.md](docs/layered-ddd-guide.md) | Iterative DDD & layered complexity workflow: Strategic Map, shippable releases, and post-release reframing (`v1`, evolving) |
 | [preparation-roadmap.md](docs/preparation-roadmap.md) | Pre-execution checklist for this project (harness prep + framing handoff to `docs/ROADMAP.md`) |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
-| [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend strategy: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |
+| [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend lens: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |

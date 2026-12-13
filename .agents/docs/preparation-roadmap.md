@@ -8,8 +8,8 @@ Personal pre-execution tracker for this project—records completed prep and the
 - [x] Repo config, commit-msg hook, `AGENTS.md` rules, `.agents/INDEX.md`, and tooling ADRs (0001, 0002)
 
 ## 2. Project Framing
-- [x] Choose core backend failure mode *(Concurrency & overselling: 50 threads fighting for the last 5 items)*
-- [x] Choose domain where this failure happens *(LeafLab — small-batch botanical nutrition e-commerce stock)*
-- [ ] Define bounded context & external systems *(what our service owns vs. external callers)*
-- [ ] Decide core business policies *(e.g., temporary hold vs. immediate deduction, all-or-nothing vs. partial, cancellation rules)*
+- [x] Choose core backend failure mode *(Concurrency & overselling: bursty checkout spikes for finite batch stock)*
+- [x] Choose domain where this failure happens *(LeafLab — small-batch botanical nutrition e-commerce)*
+- [ ] Strategic DDD framing *(Subdomains, Bounded Contexts, Context Map, Ubiquitous Language, and `v1` vs. `v2`/`v3` release split → update `docs/OVERVIEW.md`)*
+- [ ] Decide `v1` core business policies & operating assumptions *(e.g., hold vs. immediate deduction, payment webhook lifecycle, stack)*
 - *(Next steps added as we go → ends with `docs/OVERVIEW.md` + `docs/ROADMAP.md`, then switch to `docs/ROADMAP.md`.)*

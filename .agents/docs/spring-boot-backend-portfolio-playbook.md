@@ -17,15 +17,15 @@ A portfolio repository serves as the syllabus for technical interviews—not pro
 
 ---
 
-## 2. Simulated Problem Framing (Portfolio vs. Real World)
+## 2. Problem & Scope Framing (Portfolio Lens)
 
-In industry, an existing business reveals real failures to solve. In a portfolio project, we intentionally simulate the problem context first, then do real requirements analysis inside it:
+To maximize backend signal without falling into a CRUD swamp:
 
-1. **Choose a core backend failure mode** that breaks a naive implementation and can be proven with an automated test.
-2. **Choose a realistic domain** where that failure naturally occurs—recognizing that domain details shape the actual technical solution.
-3. **Define the bounded context & external systems:** Decide what our service owns vs. what stays outside as external callers, and cut unrelated features (auth, UI, dashboards, notifications).
-4. **Decide core business policies:** Clarify the domain rules that real invariants will come from.
-5. **Lock in operating assumptions & stack** before writing code so technical choices fit real constraints rather than hype.
+1. **Anchor each release on real backend failure modes** that break a naive implementation and can be proven with an automated test.
+2. **Frame inside a realistic domain** where those failures naturally emerge—recognizing that domain details shape the actual technical solution.
+3. **Cut unrelated CRUD early:** Defer boilerplate subdomains (UI, auth, carts, dashboards, notifications) until a dedicated release needs them. *(For the iterative Strategic DDD & layered release workflow, see [`layered-ddd-guide.md`](layered-ddd-guide.md).)*
+4. **Decide core business policies** for the active release so invariants come from real rules rather than arbitrary constraints.
+5. **Lock in operating assumptions & stack** per release so technical choices fit real constraints rather than hype.
 
 ---
 

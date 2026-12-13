@@ -45,6 +45,7 @@ Keep active rules and historical rationale separate so nothing is maintained twi
   - Agent / repo tooling → `.agents/decisions/NNNN-<slug>.md`
   - Default new ADRs to `Status: Provisional` (editable/deletable until settled); once `Accepted`, clarify in place if needed, and if the decision itself changes, write a new ADR and mark the old one `Superseded by NNNN`.
 - **Orientation map:** Keep [.agents/INDEX.md](.agents/INDEX.md) as a pointer-only map (links + 1-line summary, no duplicated rules); update it whenever a rule topic/file, hook, skill, guide, or ADR is added, removed, or changes status.
+- **Opt-in reference docs:** Treat `.agents/docs/` as opt-in reference—do not read files there proactively unless the user mentions them or asks to update them (keeps fresh sessions unbiased).
 
 ## Step-by-Step Execution
 
