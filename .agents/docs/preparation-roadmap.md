@@ -7,9 +7,12 @@ Personal pre-execution tracker for this project—records completed prep and the
 ## 1. Repo & Agent Harness Prep
 - [x] Repo config, commit-msg hook, `AGENTS.md` rules, `.agents/INDEX.md`, and tooling ADRs (0001, 0002)
 
-## 2. Project Framing
-- [x] Choose core backend failure mode *(Concurrency & overselling: bursty checkout spikes for finite batch stock)*
-- [x] Choose domain where this failure happens *(LeafLab — small-batch botanical nutrition e-commerce)*
-- [ ] Strategic DDD framing *(Subdomains, Bounded Contexts, Context Map, Ubiquitous Language, and `v1` vs. `v2`/`v3` release split → update `docs/OVERVIEW.md`)*
-- [ ] Decide `v1` core business policies & operating assumptions *(e.g., hold vs. immediate deduction, payment webhook lifecycle, stack)*
-- *(Next steps added as we go → ends with `docs/OVERVIEW.md` + `docs/ROADMAP.md`, then switch to `docs/ROADMAP.md`.)*
+## Optional Pre-Step: Portfolio Idea Seeding
+*(Only needed when starting without a business idea and wanting to ensure a specific backend problem is covered.)*
+- [x] Seed with target backend problem & realistic domain *(Overselling under bursty demand → LeafLab)*
+
+## 2. Strategic DDD Framing & `v1` Readiness
+- [x] Define lightweight business story & core problem *(LeafLab — small-batch botanical nutrition drops)*
+- [ ] Run Strategic DDD framing *(iterative: Event Storming timeline, Ubiquitous Language, Subdomains, Bounded Contexts & Context Map, and `v1` vs. `v2`/`v3` release split → update `docs/OVERVIEW.md`)*
+- [ ] Decide `v1` core business policies & operating assumptions *(domain rules that invariants come from + stack → create `docs/ROADMAP.md`)*
+- *(Next steps added as we go → once `docs/OVERVIEW.md` and `docs/ROADMAP.md` are ready, switch to `docs/ROADMAP.md`.)*
