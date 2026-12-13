@@ -51,6 +51,13 @@ Keep active rules and historical rationale separate so nothing is maintained twi
 
 - **Agree before starting a step:** Before beginning any non-trivial step, slice, or feature, propose a brief mini-contract in chat (**Next step**, **Done when**, **Out of scope**, plus **Open decisions** / **Planned commits** only when relevant) and wait for user confirmation before editing or coding. *(Skip for trivial fixes or pure Q&A.)*
 
+## Session Handoff
+
+- **Rolling local handoff:** When pausing mid-step or ending a session for continuation, overwrite `.agents/HANDOFF.md` (git-ignored) rather than maintaining a growing session log.
+- **Safe stopping points:** Stop at a clean boundary (after a commit or between conceptual sub-stages) rather than leaving unexplained half-edits; note `git status` if anything remains uncommitted.
+- **Handoff structure:** Keep it concise with: **Active Step**, **Where We Stopped**, **Decisions & Open Questions**, **Next Action**, and **Files to Read** (explicit paths so the next session loads only what is needed).
+- **Opt-in resume:** Do not read `.agents/HANDOFF.md` proactively in a fresh session unless the user asks to resume from it (keeps fresh sessions unbiased by default).
+
 ## Engineering Ownership (80/20 Split)
 
 Preserve real engineering ownership over core backend guarantees instead of letting AI write everything:

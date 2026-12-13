@@ -6,6 +6,7 @@ Personal pre-execution tracker for this project—records completed prep and the
 
 ## 1. Repo & Agent Harness Prep
 - [x] Repo config, commit-msg hook, `AGENTS.md` rules, `.agents/INDEX.md`, and tooling ADRs (0001, 0002)
+- [x] Opt-in reference docs rule, `layered-ddd-guide.md` (`v1`), and local Session Handoff convention (`.agents/HANDOFF.md`)
 
 ## Optional Pre-Step: Portfolio Idea Seeding
 *(Only needed when starting without a business idea and wanting to ensure a specific backend problem is covered.)*

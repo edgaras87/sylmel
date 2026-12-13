@@ -29,6 +29,9 @@ CLAUDE.local.md
 # not project truth (custom project skills remain tracked)
 skills/system/
 
+# Local rolling session handoff — ephemeral continuity bridge, never project truth
+.agents/HANDOFF.md
+
 # ======================================================================
 # Stack Overlays — appended below this line when the repo first builds on its stack
 # ======================================================================

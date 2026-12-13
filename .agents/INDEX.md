@@ -12,6 +12,7 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | Commit message validation | [.githooks/commit-msg](../.githooks/commit-msg) | Every `git commit` |
 | Rules & decisions convention | [AGENTS.md](../AGENTS.md#rules--decisions-convention) | Always |
 | Step-by-step execution | [AGENTS.md](../AGENTS.md#step-by-step-execution) | Always |
+| Session handoff | [AGENTS.md](../AGENTS.md#session-handoff) | When pausing or resuming across sessions |
 | Engineering ownership (80/20 split) | [AGENTS.md](../AGENTS.md#engineering-ownership-8020-split) | Always |
 
 ## On-Demand Skills
