@@ -66,7 +66,36 @@ If a check-in reveals a boundary or term was wrong, update `docs/OVERVIEW.md` an
 
 ---
 
-## 4. Practical Guardrails
+## 4. Event Storming: Two Levels & Visual Grammar
+
+Keep strategic exploration lightweight and save tactical detail for the active release:
+
+- **Big-Picture Event Storming (Strategic → `docs/OVERVIEW.md`):** Whole business, zoom-out view. Use only **Events**, **Actors**, **External Systems**, and **Hotspots (🔥)** to discover Subdomains, Bounded Contexts, and the release split. Skip Commands, Aggregates, and Policies here.
+- **Design-Level Event Storming (Tactical → `docs/ROADMAP.md`):** Active release (`vN`) core flows only. Add **Commands**, **Aggregates**, **Policies**, and **Read Models**—these map directly into classes, methods, transactions, and tests.
+
+### Sticky-Note Grammar
+
+Flow reads left-to-right: `[Actor]` views `[Read Model]` → `[Command]` → `[Aggregate]` → `[Domain Event]` → `[Policy]` → next `[Command]`.
+
+| Color | Concept | Meaning | Maps to code |
+| :--- | :--- | :--- | :--- |
+| 🟧 Orange | **Domain Event** | Past-tense business fact (`JarsReserved`) | Domain event record / state outcome |
+| 🟦 Blue | **Command** | Imperative action (`ReserveJars`) | Use-case / service method or command DTO |
+| 🟨 Small Yellow | **Actor / Role** | Human/role triggering a command | API caller / role |
+| 🩷 Pink | **External System** | Outside service (PSP, carrier) | Adapter / gateway / webhook handler |
+| 🟪 Purple | **Policy** | Reactive rule (*"Whenever [Event] → [Command]"*) | Event listener, scheduled job, or rule check |
+| 🟨 Big Yellow | **Aggregate** | Consistency boundary enforcing invariants | Aggregate Root + `@Transactional` boundary |
+| 🟩 Green | **Read Model** | View shown so an actor can decide | Query endpoint / read DTO |
+| 🟥 Red (🔥) | **Hotspot** | Conflict, race condition, or ambiguity | Invariants, DB constraints/locks, proof tests |
+
+### Visualizing in Git
+
+- **Color-coded Mermaid diagrams (`flowchart LR`):** Style nodes with sticky-note colors via `classDef` so diagrams stay version-controlled and render natively in GitHub and IntelliJ IDEA.
+- **Companion Markdown tables:** Keep diagrams uncluttered by placing detailed hotspot notes, Ubiquitous Language definitions, and release placements in tables alongside them.
+
+---
+
+## 5. Practical Guardrails
 
 - **Strategic DDD first, tactical only where invariants live:** Start with Ubiquitous Language, Subdomains, and Bounded Contexts. Avoid premature tactical bloat (wrapping every primitive in a Value Object or adding mapping layers before real complexity exists).
 - **YAGNI for infra, DDD for boundaries:** Keep bounded contexts cleanly separated by package/module and explicit contracts or in-process domain events. Do **not** build empty broker interfaces or stub auth layers in `v1`—just mark where future layers will plug in.
@@ -74,7 +103,7 @@ If a check-in reveals a boundary or term was wrong, update `docs/OVERVIEW.md` an
 
 ---
 
-## 5. Untested Later Stages *(Abstract — To Refine in Practice)*
+## 6. Untested Later Stages *(Abstract — To Refine in Practice)*
 
 - **Post-release check-in protocol:** Concrete questions to audit module boundaries, Ubiquitous Language drift, and next-layer readiness after `v1.0`.
 - **Cross-version evolution:** Patterns for promoting in-process domain events to Transactional Outbox + broker, or extracting a bounded context into a separate service.
