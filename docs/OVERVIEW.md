@@ -1,31 +1,13 @@
-# LeafLab — Product Overview
+# Sylmel — Product Overview
 
 ## Business Story & Core Problem
 
-- **The business:** **LeafLab** is a direct-to-consumer European wellness & whole-food nutrition store selling fresh, small-batch botanical formulations (plant proteins, natural electrolytes, herbal recovery teas, functional mushroom blends) in **EUR**.
-- **The problem:** Because formulations are produced in small, strictly finite batches, high-demand drops create bursty checkout spikes (e.g., 50 concurrent shoppers attempting to claim the last 5 jars of a SKU). Overselling promises physical jars that do not exist and forces customer refunds and lost trust.
+- **The business:** **Sylmel** is a direct-to-consumer European small-batch raw honey house sourcing single-origin seasonal harvests directly from micro-apiaries, sold in **EUR**.
+- **Launch product & evolution:** Sylmel launches (`v1`) with **one flagship harvest**—**Black Forest Fir Honeydew (*Schwarzwald Tannenhonig*)**—pre-bottled in standard European **500g jars** so small harvests aren't split across multiple packaging runs (customers wanting more order `quantity > 1`). Later releases expand to additional European seasonal harvests, extra jar sizes based on customer demand, and multi-SKU orders.
+- **The problem & ballpark scale:** European honey harvests follow 2–3 short seasonal bloom windows per year and depend directly on weather, yielding strictly finite batches (typically a few hundred 500g jars per harvest—once sold out, no more exists until next season). Drop announcements to a few thousand subscribers trigger bursty checkout spikes (e.g., 50+ concurrent shoppers racing to claim the last 5 jars of the same SKU). Overselling promises physical jars that do not exist, forcing refunds and eroding trust.
 
-## Bounded Context & External Subdomains
+## Strategic DDD Map & Release Split *(Next Step)*
 
-This repository implements **only the Inventory Service**—the single bounded context inside LeafLab responsible for tracking sellable stock quantities and managing checkout stock holds/reservations.
+Sylmel will be built as a **Modular Monolith evolved in layered releases** (`v1` core flow → later releases adding new bounded contexts and infrastructure only when justified).
 
-```mermaid
-flowchart LR
-    subgraph LeafLab
-        Ops["Warehouse / Ops"] -->|"add batch stock"| Inv["Inventory Service (OUR SERVICE)"]
-        Checkout["Checkout Service"] -->|"reserve / confirm / cancel"| Inv
-        Storefront["Storefront & Catalog"] -.->|"shows items & starts checkout"| Checkout
-        Checkout -.->|"charges EUR"| Payments["Payments"]
-        Checkout -.->|"packs & ships"| Fulfillment["Fulfillment & Shipping"]
-    end
-
-    style Inv fill:#2e7d32,stroke:#1b5e20,stroke-width:3px,color:#ffffff
-```
-
-- **External callers (solid arrows):** **Warehouse / Ops** (adds fresh batch stock) and **Checkout Service** (reserves, confirms, or cancels stock holds).
-- **Surrounding subdomains (dashed arrows):** Storefront & Catalog, Payments, and Fulfillment & Shipping live outside this service's boundary.
-
-## Explicit Non-Goals (v1)
-
-- **Outside subdomains:** Storefront UI, product catalog & EUR pricing, user accounts/authentication, payment processing, shipping/fulfillment, and customer notifications.
-- **Deferred inventory features:** Customer returns / post-payment restocking, batch shelf-life & spoilage/damage write-offs, and multi-warehouse allocation.
+*(To be filled in via Big-Picture Event Storming: Ubiquitous Language, Subdomains, Bounded Contexts, Context Map, and `v1` / `v2` / `v3` release placement.)*
