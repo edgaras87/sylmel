@@ -53,6 +53,17 @@ Plan & Build Release vN+1 ...
 
 If a check-in reveals a boundary or term was wrong, update `docs/OVERVIEW.md` and—when the shift is significant—capture *why* in a short ADR under `docs/decisions/`.
 
+### Strategic Framing Steps
+
+1. **Big-Picture Event Storming (3 quick passes):**
+   - *Pass 1 — Happy-Path Timeline:* List chronological past-tense domain events end-to-end; ignore edge cases.
+   - *Pass 2 — Actors, Triggers & Hotspots (🔥):* Mark who/what triggers each stage and flag failure modes, race conditions, and ambiguities.
+   - *Pass 3 — Pivotal Events & Clusters:* Mark major handoff events so natural clusters stand out.
+2. **Subdomains:** Classify clusters into Core, Supporting, and Generic.
+3. **Bounded Contexts & Context Map:** Turn clusters into module boundaries and define upstream/downstream relationships.
+4. **Ubiquitous Language:** Lock down a tight glossary of exact domain terms used in code and docs.
+5. **Release Split (`v1` / `v2` / `v3`):** Place contexts and capabilities across layered releases → record in `docs/OVERVIEW.md`.
+
 ---
 
 ## 4. Practical Guardrails
