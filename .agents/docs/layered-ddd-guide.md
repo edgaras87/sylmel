@@ -24,6 +24,14 @@ Keep whole-system strategy separate from current-release execution:
 | **Strategic Framing** | `docs/OVERVIEW.md` (+ `docs/decisions/`) | Whole business: Ubiquitous Language, Subdomains (Core / Supporting / Generic), Bounded Contexts, Context Map, and high-level release placement (`v1` / `v2` / `v3`). |
 | **Version Execution** | `docs/ROADMAP.md` | **Active release only:** Tactical DDD (Aggregates, invariants, domain events), vertical slices, and failure-mode proof tests. Future versions stay as brief 2–3 line placeholders ("marks"). |
 
+### Releases vs. Vertical Slices
+
+- **Release (`v1`, `v2`, `v3`)** is a **macro, shippable milestone** (strategic scope: which bounded contexts and infrastructure exist, tagged `v1.0`, `v2.0`…).
+- **Vertical Slice** is a **micro, end-to-end engineering increment** inside a release—cutting across API → domain → database → tests. One release is composed of multiple sequential vertical slices.
+- **Two flavors of slices:**
+  - *Capability / feature slices:* Straightforward business behavior with simple rules (built end-to-end with clean tests, no need to force deep failure-mode analysis).
+  - *Core-problem / hardening slices:* Where real invariants and failure modes live (concurrency, idempotency, expiry, state transitions)—developed with proof tests (*naive → failing proof test → fix*).
+
 ---
 
 ## 3. The Iterative Loop
