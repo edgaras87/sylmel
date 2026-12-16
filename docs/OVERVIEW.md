@@ -69,4 +69,56 @@ flowchart TB
 | **H11** | After Payment | Cancellation before shipping | Buyer cancels after paying but before packing → refund + restock jars. |
 | **H12** | After Payment | Broken jar in transit / refund | EU law puts transit risk on Sylmel; refund or replace (note: replacement impossible if batch sold out). |
 
-*(Next: review & refine Pass 2 → Pass 3 Pivotal Events & Clusters → Subdomains → Bounded Contexts & Context Map → Ubiquitous Language → `v1`/`v2`/`v3` Release Split.)*
+### Subdomains & Bounded Contexts
+
+| Bounded Context | Subdomain Type | Owns |
+| :--- | :--- | :--- |
+| **Inventory** | **Core** | Finite jar counts per `sku` (`available` / `reserved`), timed jar reservations, concurrency safety, expiry & release. |
+| **Ordering** | **Core** | Order lifecycle, checkout orchestration, EUR totals, per-order cap, checkout idempotency, late-payment & cancellation rules. |
+| **Catalog & Drops** | **Supporting** | Harvest batch metadata (origin, season, 500g SKU, EUR price) and drop schedule / open-closed status. |
+| **Fulfillment** | **Supporting** | Packing, EU carrier handoff, tracking numbers, delivery confirmation, and broken-jar claims. |
+| **Payments** | **Generic** | Thin Anti-Corruption Layer (ACL) over external EU PSP (Stripe/Mollie): payment sessions, webhook verification, refunds. |
+| **Notifications** | **Generic** | Transactional & drop-alert emails (drop open, order confirmation, tracking). |
+
+### Context Map
+
+*Legend: 🟦 Core · 🟩 Supporting · ⬜ Generic · 🩷 External System*
+
+```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 75}}}%%
+flowchart LR
+    CAT["Catalog & Drops\n(Supporting)"]:::supporting
+    INV["Inventory\n(Core)"]:::core
+    ORD["Ordering\n(Core)"]:::core
+    PAY["Payments\n(Generic / ACL)"]:::generic
+    FUL["Fulfillment\n(Supporting)"]:::supporting
+    NOTIF["Notifications\n(Generic)"]:::generic
+
+    PSP["Stripe / Mollie"]:::external
+    CAR["DHL / DPD"]:::external
+    MAIL["Email Provider"]:::external
+
+    CAT -->|"Drop status & SKU price\n(Upstream → Downstream)"| ORD
+    ORD -->|"Reserve / Commit / Release\n(Customer–Supplier)"| INV
+    INV -.->|"ReservationExpired"| ORD
+    ORD -->|"Initiate payment / Refund"| PAY
+    PAY -.->|"PaymentSucceeded / Failed"| ORD
+    PAY <-->|"ACL"| PSP
+
+    ORD -.->|"OrderConfirmed"| FUL
+    FUL <-->|"ACL"| CAR
+
+    CAT -.->|"DropScheduled"| NOTIF
+    ORD -.->|"OrderConfirmed"| NOTIF
+    FUL -.->|"ParcelShipped"| NOTIF
+    NOTIF --> MAIL
+
+    classDef core fill:#1565c0,stroke:#64b5f6,color:#ffffff,stroke-width:2px
+    classDef supporting fill:#00695c,stroke:#4db6ac,color:#ffffff,stroke-width:1.5px
+    classDef generic fill:#455a64,stroke:#90a4ae,color:#ffffff,stroke-width:1.5px
+    classDef external fill:#880e4f,stroke:#f06292,color:#ffffff,stroke-width:1.5px
+```
+
+- **Solid arrows (`-->`):** Synchronous module calls (e.g., `Ordering` → `Inventory` to reserve jars).
+- **Dashed arrows (`-.->`):** Domain events (in-process in `v1`; promotable to Outbox/broker in later releases).
+- **ACL (Anti-Corruption Layer):** Translates external provider APIs (Stripe/Mollie, DHL/DPD) into Sylmel's domain terms so third-party models never leak into Core.
