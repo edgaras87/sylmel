@@ -3,6 +3,7 @@
 ## Git & Commit Workflow
 
 - **Default branch:** `main`.
+- **Proactive branching:** Suggest cutting a focused branch (e.g., `docs/<slug>`, `feat/<slug>`, `spike/<slug>`) in the mini-contract before starting any roadmap step, vertical slice, significant change, or experiment; keep small/trivial fixes directly on `main`.
 - **Atomic, focused commits:** Keep each commit to one logical change—do not bundle unrelated config, features, refactors, or docs together, and never mix agent/tooling changes with project-truth commits. When multiple independent changes exist, stage and propose them as separate sequential commits.
 - **Stage and propose before committing:** When a logical set of changes is complete:
   1. Stage the relevant files (`git add ...`).
