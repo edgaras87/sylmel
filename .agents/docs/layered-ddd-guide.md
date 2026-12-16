@@ -88,6 +88,18 @@ Flow reads left-to-right: `[Actor]` views `[Read Model]` → `[Command]` → `[A
 | 🟩 Green | **Read Model** | View shown so an actor can decide | Query endpoint / read DTO |
 | 🟥 Red (🔥) | **Hotspot** | Conflict, race condition, or ambiguity | Invariants, DB constraints/locks, proof tests |
 
+### Tactical Design Review (5 Lenses)
+
+After drafting the Design-Level Event Storming diagram for `vN`, scan the sticky notes through **5 lenses** to surface concrete design decisions before coding:
+
+1. **Module Boundaries & Coupling:** How contexts talk inside the Modular Monolith (public facades/ports, package visibility, direct calls vs. in-process events).
+2. **Transaction & Concurrency Boundaries:** What must commit atomically inside `@Transactional` vs. stay outside (never hold DB locks across `🩷 External System` calls), and how hot-row contention is serialized.
+3. **Domain State & Invariants:** Explicit state machines, conservation/accounting counters, and which rules live in code vs. DB constraints (`CHECK`, `UNIQUE`).
+4. **API & Idempotency Contracts:** Endpoint/webhook shapes, idempotency key semantics (retries, payload mismatch, in-flight duplicates), and error codes.
+5. **Time, Failure & Compensation:** Expiry/timeout mechanics (and testable `Clock` injection), compensation when an external call fails after a local commit, and late-event races.
+
+*(Lock what's needed to shape slices now; deliberately leave proof-driven choices—like exact locking mechanics—open for their hardening slice, and capture major trade-offs in `docs/decisions/` ADRs.)*
+
 ### Visualizing in Git
 
 - **Color-coded Mermaid diagrams (`flowchart LR`):** Style nodes with sticky-note colors via `classDef` so diagrams stay version-controlled and render natively in GitHub and IntelliJ IDEA.
