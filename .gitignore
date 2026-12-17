@@ -35,3 +35,11 @@ skills/system/
 # ======================================================================
 # Stack Overlays — appended below this line when the repo first builds on its stack
 # ======================================================================
+
+# Java & Maven
+target/
+*.class
+*.jar
+*.war
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
