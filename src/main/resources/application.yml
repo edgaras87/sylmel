@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: sylmel
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/sylmel}
+    username: ${SPRING_DATASOURCE_USERNAME:sylmel}
+    password: ${SPRING_DATASOURCE_PASSWORD:sylmel}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
