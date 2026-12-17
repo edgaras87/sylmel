@@ -1,9 +1,9 @@
 # Slice 1 — Batch Sale & Stock Setup
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `feat/slice-1-batch-sale-stock`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 1; Hotspot **H1** — Sale Gate & Stock Setup)
-- **Verified by:** *(to be linked once tests are implemented)*
+- **Verified by:** [BatchSaleTest.java](../../src/test/java/com/sylmel/catalog/internal/BatchSaleTest.java), [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [BatchSaleIntegrationTest.java](../../src/test/java/com/sylmel/catalog/BatchSaleIntegrationTest.java), [StockConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/inventory/StockConstraintsIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
