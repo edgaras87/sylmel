@@ -1,9 +1,9 @@
 # Slice 0 — Walking Skeleton
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `feat/slice-0-walking-skeleton`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 0; Technical foundation for `v1`)
-- **Verified by:** *(to be linked when Implemented)*
+- **Verified by:** [SylmelApplicationTest.java](../../src/test/java/com/sylmel/SylmelApplicationTest.java), [GlobalExceptionHandlerTest.java](../../src/test/java/com/sylmel/shared/GlobalExceptionHandlerTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
