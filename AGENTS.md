@@ -52,6 +52,7 @@ Keep active rules and historical rationale separate so nothing is maintained twi
 
 - **Agree before starting a step:** Before beginning any non-trivial step, slice, or feature, propose a brief mini-contract in chat (**Next step**, **Done when**, **Out of scope**, plus **Open decisions** / **Planned commits** only when relevant) and wait for user confirmation before editing or coding. *(Skip for trivial fixes or pure Q&A.)*
 - **Slice specs (lightweight SDD):** Before implementing a roadmap slice, draft and get approval on a concise spec in `docs/specs/slice-N-<slug>.md` (contracts, invariants & edge cases, Given/When/Then acceptance scenarios, 80/20 ownership split, out of scope), commit it on the slice branch, then implement and verify against it; mark `Status: Implemented` and link it from `docs/ROADMAP.md` when done.
+- **Incremental green commits:** Implement capability slices bottom-up one complete layer at a time (e.g., DB migration + constraint tests → domain module + unit tests → API + integration tests), committing each layer on the slice branch once tests are green instead of scaffolding all layers with broken stubs at once.
 
 ## Session Handoff
 
