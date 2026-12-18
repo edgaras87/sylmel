@@ -32,6 +32,9 @@ skills/system/
 # Local rolling session handoff — ephemeral continuity bridge, never project truth
 .agents/HANDOFF.md
 
+# Local personal recall notes — never project truth
+NOTES.local.md
+
 # ======================================================================
 # Stack Overlays — appended below this line when the repo first builds on its stack
 # ======================================================================
