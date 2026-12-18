@@ -1,9 +1,9 @@
 # Slice 3 — Oversell Concurrency Proof & Fix
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Branch:** `feat/slice-3-oversell-concurrency-fix`
-- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 3; Hotspot **H3** Oversell Lock, **Lens 2B**, **ADR 0001**)
-- **Verified by:** *(to be updated upon implementation)*
+- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 3; Hotspot **H3** Oversell Lock, **Lens 2B**, [ADR 0001](../decisions/0001-stock-concurrency-locking.md))
+- **Verified by:** [InventoryConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryConcurrencyIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [InventoryReservationIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -75,7 +75,7 @@
 ### Scenario 4 — Concurrent Reserve + Release Contention
 - **Given** SKU `BF-2026-500G` has `total = 10` with 5 jars already reserved across 5 `ACTIVE` reservations (`available = 5, reserved = 5`).
 - **When** 5 threads release those 5 reservations at the same instant that 20 threads each try to reserve 1 jar.
-- **Then** all 5 releases succeed, exactly **10** of the 20 reserve calls succeed (5 initial available + 5 released) and **10** fail with `INSUFFICIENT_STOCK`, `Stock` ends at `(total=10, available=0, reserved=10, sold=0)`, and `SUM(active reservations) == 10`.
+- **Then** all 5 releases succeed, zero unexpected errors occur, `reserveSuccesses + insufficientStock == 20` with `5 <= reserveSuccesses <= 10` (depending on valid serialization order between releases and reserves), `Stock` ends at `(total=10, available=10 - reserveSuccesses, reserved=reserveSuccesses, sold=0)`, `SUM(active reservations) == stock.reservedQuantity`, and `COUNT(RELEASED reservations) == 5`.
 
 ---
 
