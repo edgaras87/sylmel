@@ -1,9 +1,12 @@
 package com.sylmel.inventory.internal;
 
 import com.sylmel.inventory.InventoryFacade;
+import com.sylmel.inventory.ReservationView;
 import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,10 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class InventoryService implements InventoryFacade {
 
     private final StockRepository stockRepository;
+    private final ReservationRepository reservationRepository;
     private final Clock clock;
 
-    public InventoryService(StockRepository stockRepository, Clock clock) {
+    public InventoryService(
+            StockRepository stockRepository,
+            ReservationRepository reservationRepository,
+            Clock clock) {
         this.stockRepository = stockRepository;
+        this.reservationRepository = reservationRepository;
         this.clock = clock;
     }
 
@@ -45,6 +53,62 @@ public class InventoryService implements InventoryFacade {
         return toView(stock);
     }
 
+    @Override
+    @Transactional
+    public ReservationView reserveStock(String sku, int quantity) {
+        Instant now = clock.instant();
+        // Deliberately naive read-modify-write for Slice 2; hardened in Slice 3 (H3).
+        Stock stock = stockRepository
+                .findById(sku)
+                .orElseThrow(() -> new DomainException(
+                        "STOCK_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Stock not found for SKU: " + sku));
+
+        stock.reserve(quantity, now);
+        stockRepository.save(stock);
+
+        Reservation reservation = Reservation.create(stock.getSku(), quantity, now, Reservation.DEFAULT_TTL);
+        Reservation saved = reservationRepository.save(reservation);
+        return toView(saved);
+    }
+
+    @Override
+    @Transactional
+    public ReservationView releaseReservation(UUID reservationId) {
+        Instant now = clock.instant();
+        Reservation reservation = reservationRepository
+                .findById(reservationId)
+                .orElseThrow(() -> new DomainException(
+                        "RESERVATION_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Reservation not found: " + reservationId));
+
+        reservation.release(now);
+
+        Stock stock = stockRepository
+                .findById(reservation.getSku())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Stock missing for existing reservation SKU: " + reservation.getSku()));
+        stock.release(reservation.getQuantity(), now);
+
+        stockRepository.save(stock);
+        Reservation saved = reservationRepository.save(reservation);
+        return toView(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ReservationView getReservation(UUID reservationId) {
+        Reservation reservation = reservationRepository
+                .findById(reservationId)
+                .orElseThrow(() -> new DomainException(
+                        "RESERVATION_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Reservation not found: " + reservationId));
+        return toView(reservation);
+    }
+
     private static StockView toView(Stock stock) {
         return new StockView(
                 stock.getSku(),
@@ -52,5 +116,16 @@ public class InventoryService implements InventoryFacade {
                 stock.getAvailableQuantity(),
                 stock.getReservedQuantity(),
                 stock.getSoldQuantity());
+    }
+
+    private static ReservationView toView(Reservation reservation) {
+        return new ReservationView(
+                reservation.getId(),
+                reservation.getSku(),
+                reservation.getQuantity(),
+                reservation.getStatus(),
+                reservation.getCreatedAt(),
+                reservation.getExpiresAt(),
+                reservation.getUpdatedAt());
     }
 }

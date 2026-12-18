@@ -1,11 +1,13 @@
 package com.sylmel.inventory.internal;
 
+import com.sylmel.shared.DomainException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
+import org.springframework.http.HttpStatus;
 
 @Entity
 @Table(name = "stocks")
@@ -65,6 +67,40 @@ public class Stock {
         Stock stock = new Stock(sku.trim(), initialQuantity, initialQuantity, 0, 0, now);
         stock.assertInvariants();
         return stock;
+    }
+
+    public void reserve(int quantity, Instant now) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        Objects.requireNonNull(now, "now must not be null");
+        if (availableQuantity < quantity) {
+            throw new DomainException(
+                    "INSUFFICIENT_STOCK",
+                    HttpStatus.CONFLICT,
+                    "Insufficient stock for SKU " + sku + ": requested " + quantity + ", available " + availableQuantity);
+        }
+
+        this.availableQuantity -= quantity;
+        this.reservedQuantity += quantity;
+        this.updatedAt = now;
+        assertInvariants();
+    }
+
+    public void release(int quantity, Instant now) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        Objects.requireNonNull(now, "now must not be null");
+        if (reservedQuantity < quantity) {
+            throw new IllegalStateException(
+                    "Cannot release " + quantity + " for SKU " + sku + ": only " + reservedQuantity + " reserved");
+        }
+
+        this.reservedQuantity -= quantity;
+        this.availableQuantity += quantity;
+        this.updatedAt = now;
+        assertInvariants();
     }
 
     private void assertInvariants() {
