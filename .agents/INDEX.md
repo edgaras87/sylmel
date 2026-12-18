@@ -21,12 +21,18 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 
 ## Decision Records (ADRs)
 
-| ADR | Area | Status | Summary |
-| :--- | :--- | :--- | :--- |
-| [0001: Git Workflow & Tooling Separation](decisions/0001-git-workflow-and-tooling-separation.md) | Tooling | Provisional | `AGENTS.md` + `.agents/`, reserved commit scopes, human-confirmed commits, zero-dep Git hook |
-| [0002: Rules & Decisions Convention](decisions/0002-rules-and-decisions-convention.md) | Tooling | Provisional | Separate active rules from write-once ADRs; `Provisional → Accepted → Superseded` lifecycle |
+### Product ADRs (`docs/decisions/`)
 
-*(Product ADRs will go under `docs/decisions/` once product work begins.)*
+| ADR | Status | Summary |
+| :--- | :--- | :--- |
+| [0001: Stock Concurrency Locking](../docs/decisions/0001-stock-concurrency-locking.md) | Provisional | PostgreSQL `SELECT ... FOR UPDATE` (`PESSIMISTIC_WRITE`) for hot-row stock mutations over `synchronized`, `@Version`, and atomic `UPDATE` |
+
+### Tooling ADRs (`.agents/decisions/`)
+
+| ADR | Status | Summary |
+| :--- | :--- | :--- |
+| [0001: Git Workflow & Tooling Separation](decisions/0001-git-workflow-and-tooling-separation.md) | Provisional | `AGENTS.md` + `.agents/`, reserved commit scopes, human-confirmed commits, zero-dep Git hook |
+| [0002: Rules & Decisions Convention](decisions/0002-rules-and-decisions-convention.md) | Provisional | Separate active rules from write-once ADRs; `Provisional → Accepted → Superseded` lifecycle |
 
 ## Reference Guides
 
