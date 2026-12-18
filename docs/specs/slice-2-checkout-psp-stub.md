@@ -1,8 +1,9 @@
 # Slice 2 — Happy-Path Checkout & PSP Stub
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Branch:** `feat/slice-2-checkout-psp-stub`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 2; Hotspots **H1** Sale Gate, **H4** Per-Order Quantity Cap, **2A** Checkout Tx Split & PSP Compensation)
+- **Verified by:** [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [InventoryReservationIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ReservationConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/inventory/ReservationConstraintsIntegrationTest.java), [PaymentsServiceTest.java](../../src/test/java/com/sylmel/payments/internal/PaymentsServiceTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [OrderConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [CheckoutIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
