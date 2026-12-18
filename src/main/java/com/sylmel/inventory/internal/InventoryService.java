@@ -57,9 +57,9 @@ public class InventoryService implements InventoryFacade {
     @Transactional
     public ReservationView reserveStock(String sku, int quantity) {
         Instant now = clock.instant();
-        // Deliberately naive read-modify-write for Slice 2; hardened in Slice 3 (H3).
+        // Serialize hot-row Stock updates in PostgreSQL via SELECT ... FOR UPDATE (ADR 0001).
         Stock stock = stockRepository
-                .findById(sku)
+                .findBySkuForUpdate(sku)
                 .orElseThrow(() -> new DomainException(
                         "STOCK_NOT_FOUND",
                         HttpStatus.NOT_FOUND,
@@ -86,8 +86,9 @@ public class InventoryService implements InventoryFacade {
 
         reservation.release(now);
 
+        // Lock Stock row consistently with reserveStock so concurrent reserve+release cannot lose updates (ADR 0001).
         Stock stock = stockRepository
-                .findById(reservation.getSku())
+                .findBySkuForUpdate(reservation.getSku())
                 .orElseThrow(() -> new IllegalStateException(
                         "Stock missing for existing reservation SKU: " + reservation.getSku()));
         stock.release(reservation.getQuantity(), now);
