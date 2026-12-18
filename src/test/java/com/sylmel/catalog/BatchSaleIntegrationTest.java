@@ -39,6 +39,7 @@ class BatchSaleIntegrationTest {
 
     @BeforeEach
     void cleanDatabase() {
+        jdbcTemplate.execute("DELETE FROM reservations");
         jdbcTemplate.execute("DELETE FROM batch_sales");
         jdbcTemplate.execute("DELETE FROM stocks");
     }
