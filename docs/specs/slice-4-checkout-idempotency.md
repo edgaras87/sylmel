@@ -1,9 +1,9 @@
 # Slice 4 — Checkout Idempotency
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Branch:** `feat/slice-4-checkout-idempotency`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 4; Hotspot **H5** Checkout Idempotency, **Lens 4A**)
-- **Verified by:** *(to be linked once tests are added)*
+- **Verified by:** [CheckoutIdempotencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIdempotencyIntegrationTest.java), [OrderConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [CheckoutIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
