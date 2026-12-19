@@ -34,7 +34,7 @@ public class OrderPlacementTx {
     }
 
     @Transactional
-    public PlacedOrderTxResult reserveAndCreateOrder(String sku, int quantity) {
+    public PlacedOrderTxResult reserveAndCreateOrder(String sku, int quantity, String idempotencyKey) {
         if (quantity > Order.MAX_QUANTITY_PER_ORDER) {
             throw new DomainException(
                     "QUANTITY_CAP_EXCEEDED",
@@ -58,8 +58,9 @@ public class OrderPlacementTx {
                 batchSale.unitPriceCents(),
                 batchSale.currency(),
                 reservation.id(),
+                idempotencyKey,
                 reservation.createdAt());
-        Order saved = orderRepository.save(order);
+        Order saved = orderRepository.saveAndFlush(order);
 
         return new PlacedOrderTxResult(
                 saved.getId(),
@@ -75,11 +76,11 @@ public class OrderPlacementTx {
     }
 
     @Transactional
-    public void attachPaymentSession(UUID orderId, String paymentSessionId) {
+    public void attachPaymentSession(UUID orderId, String paymentSessionId, String paymentRedirectUrl) {
         Order order = orderRepository
                 .findById(orderId)
                 .orElseThrow(() -> new IllegalStateException("Order missing after Tx 1 commit: " + orderId));
-        order.attachPaymentSession(paymentSessionId, clock.instant());
+        order.attachPaymentSession(paymentSessionId, paymentRedirectUrl, clock.instant());
         orderRepository.save(order);
     }
 

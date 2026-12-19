@@ -17,7 +17,7 @@
 
 ---
 
-## 2. Entity-Relationship Diagram (`V1`–`V2`)
+## 2. Entity-Relationship Diagram (`V1`–`V3`)
 
 *Solid lines = enforced PostgreSQL foreign keys (intra-module only). Dashed lines = logical cross-module references (no DB FK).*
 
@@ -59,12 +59,14 @@ erDiagram
         uuid id PK
         varchar sku "logical ref (no FK)"
         uuid reservation_id UK "logical ref (no FK)"
+        varchar idempotency_key UK "non-blank, <=128"
         int quantity "1..6"
         int unit_price_cents "> 0"
         int total_cents "= unit_price * qty"
         char currency "EUR"
         varchar status "AWAITING_PAYMENT|CONFIRMED|CANCELLED"
         varchar payment_session_id "nullable"
+        varchar payment_redirect_url "nullable"
         timestamptz created_at
         timestamptz updated_at
     }

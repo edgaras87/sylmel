@@ -65,6 +65,7 @@ class CheckoutIntegrationTest {
         createAndOpenSale(SKU, 1850, 250);
 
         MvcResult result = mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -111,6 +112,7 @@ class CheckoutIntegrationTest {
 
         // SCHEDULED
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 1 }
@@ -124,6 +126,7 @@ class CheckoutIntegrationTest {
         mockMvc.perform(post("/api/v1/batch-sales/{id}/close", batchSaleId)).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 1 }
@@ -140,6 +143,7 @@ class CheckoutIntegrationTest {
         createAndOpenSale(SKU, 1850, 50);
 
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 7 }
@@ -149,6 +153,7 @@ class CheckoutIntegrationTest {
                 .andExpect(jsonPath("$.code").value("QUANTITY_CAP_EXCEEDED"));
 
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 0 }
@@ -166,6 +171,7 @@ class CheckoutIntegrationTest {
         createAndOpenSale(SKU, 1850, 3);
 
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 4 }
@@ -185,6 +191,7 @@ class CheckoutIntegrationTest {
         stubPaymentGateway.failNextInitiation("Simulated PSP timeout");
 
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "BF-2026-500G", "quantity": 2 }
@@ -208,6 +215,7 @@ class CheckoutIntegrationTest {
     @Test
     void unknownSkuAndUnknownOrderReturnNotFound() throws Exception {
         mockMvc.perform(post("/api/v1/orders")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "sku": "MISSING-SKU", "quantity": 1 }

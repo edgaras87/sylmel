@@ -10,6 +10,7 @@ import com.sylmel.inventory.StockView;
 import com.sylmel.payments.internal.StubPaymentGateway;
 import java.util.Map;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -80,6 +81,7 @@ class CheckoutConcurrencyIntegrationTest {
                         start.await();
                         HttpHeaders headers = new HttpHeaders();
                         headers.setContentType(MediaType.APPLICATION_JSON);
+                        headers.set("Idempotency-Key", UUID.randomUUID().toString());
                         HttpEntity<Map<String, Object>> request =
                                 new HttpEntity<>(Map.of("sku", SKU, "quantity", 1), headers);
 

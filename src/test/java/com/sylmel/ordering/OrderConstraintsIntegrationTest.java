@@ -26,14 +26,15 @@ class OrderConstraintsIntegrationTest {
     }
 
     @Test
-    void databaseAcceptsValidOrderWithNullablePaymentSessionId() {
+    void databaseAcceptsValidOrderWithNullablePaymentFields() {
         int rows = jdbcTemplate.update(
                 """
-                INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                VALUES (?, 'BF-2026-500G', 2, 1850, 3700, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, payment_redirect_url, created_at, updated_at)
+                VALUES (?, 'BF-2026-500G', 2, 1850, 3700, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, NULL, now(), now())
                 """,
                 UUID.randomUUID(),
-                UUID.randomUUID());
+                UUID.randomUUID(),
+                "idem-" + UUID.randomUUID());
 
         assertThat(rows).isEqualTo(1);
     }
@@ -42,11 +43,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsQuantityExceedingCapOfSix() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 7, 1850, 12950, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 7, 1850, 12950, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -54,11 +56,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsZeroQuantity() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 0, 1850, 0, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 0, 1850, 0, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -66,11 +69,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsNonPositiveUnitPrice() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 1, 0, 0, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 0, 0, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -78,11 +82,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsMismatchedTotalCents() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 2, 1850, 3699, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 2, 1850, 3699, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -90,11 +95,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsNonEurCurrency() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'USD', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'USD', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -102,11 +108,12 @@ class OrderConstraintsIntegrationTest {
     void databaseRejectsInvalidStatus() {
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'PAID', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'PAID', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        UUID.randomUUID()))
+                        UUID.randomUUID(),
+                        "idem-" + UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -115,19 +122,56 @@ class OrderConstraintsIntegrationTest {
         UUID sharedReservationId = UUID.randomUUID();
         jdbcTemplate.update(
                 """
-                INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                 """,
                 UUID.randomUUID(),
-                sharedReservationId);
+                sharedReservationId,
+                "idem-" + UUID.randomUUID());
 
         assertThatThrownBy(() -> jdbcTemplate.update(
                         """
-                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, payment_session_id, created_at, updated_at)
-                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, NULL, now(), now())
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
                         """,
                         UUID.randomUUID(),
-                        sharedReservationId))
+                        sharedReservationId,
+                        "idem-" + UUID.randomUUID()))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void databaseRejectsDuplicateIdempotencyKey() {
+        String sharedKey = "db-key-1";
+        jdbcTemplate.update(
+                """
+                INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
+                """,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                sharedKey);
+
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                        """
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, ?, NULL, now(), now())
+                        """,
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        sharedKey))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void databaseRejectsBlankIdempotencyKey() {
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                        """
+                        INSERT INTO orders (id, sku, quantity, unit_price_cents, total_cents, currency, status, reservation_id, idempotency_key, payment_session_id, created_at, updated_at)
+                        VALUES (?, 'BF-2026-500G', 1, 1850, 1850, 'EUR', 'AWAITING_PAYMENT', ?, '   ', NULL, now(), now())
+                        """,
+                        UUID.randomUUID(),
+                        UUID.randomUUID()))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

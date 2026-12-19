@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatus;
 public class Order {
 
     public static final int MAX_QUANTITY_PER_ORDER = 6;
+    public static final int MAX_IDEMPOTENCY_KEY_LENGTH = 128;
     public static final String DEFAULT_CURRENCY = "EUR";
 
     @Id
@@ -49,8 +50,14 @@ public class Order {
     @Column(name = "reservation_id", nullable = false, unique = true)
     private UUID reservationId;
 
+    @Column(name = "idempotency_key", nullable = false, unique = true, length = 128)
+    private String idempotencyKey;
+
     @Column(name = "payment_session_id", length = 128)
     private String paymentSessionId;
+
+    @Column(name = "payment_redirect_url", length = 512)
+    private String paymentRedirectUrl;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -71,6 +78,7 @@ public class Order {
             String currency,
             OrderStatus status,
             UUID reservationId,
+            String idempotencyKey,
             Instant createdAt,
             Instant updatedAt) {
         this.id = id;
@@ -81,8 +89,26 @@ public class Order {
         this.currency = currency;
         this.status = status;
         this.reservationId = reservationId;
+        this.idempotencyKey = idempotencyKey;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public static String normalizeIdempotencyKey(String rawIdempotencyKey) {
+        if (rawIdempotencyKey == null || rawIdempotencyKey.isBlank()) {
+            throw new DomainException(
+                    "INVALID_IDEMPOTENCY_KEY",
+                    HttpStatus.BAD_REQUEST,
+                    "Idempotency-Key header is required and must not be blank");
+        }
+        String normalized = rawIdempotencyKey.trim();
+        if (normalized.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
+            throw new DomainException(
+                    "INVALID_IDEMPOTENCY_KEY",
+                    HttpStatus.BAD_REQUEST,
+                    "Idempotency-Key must not exceed " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
+        }
+        return normalized;
     }
 
     public static Order place(
@@ -91,6 +117,7 @@ public class Order {
             int unitPriceCents,
             String currency,
             UUID reservationId,
+            String idempotencyKey,
             Instant now) {
         if (sku == null || sku.isBlank()) {
             throw new IllegalArgumentException("sku must not be blank");
@@ -111,6 +138,7 @@ public class Order {
             throw new IllegalArgumentException("Only EUR currency is supported in v1");
         }
         Objects.requireNonNull(reservationId, "reservationId must not be null");
+        String normalizedKey = normalizeIdempotencyKey(idempotencyKey);
         Objects.requireNonNull(now, "now must not be null");
 
         int totalCents = Math.multiplyExact(unitPriceCents, quantity);
@@ -123,13 +151,17 @@ public class Order {
                 DEFAULT_CURRENCY,
                 OrderStatus.AWAITING_PAYMENT,
                 reservationId,
+                normalizedKey,
                 now,
                 now);
     }
 
-    public void attachPaymentSession(String paymentSessionId, Instant now) {
+    public void attachPaymentSession(String paymentSessionId, String paymentRedirectUrl, Instant now) {
         if (paymentSessionId == null || paymentSessionId.isBlank()) {
             throw new IllegalArgumentException("paymentSessionId must not be blank");
+        }
+        if (paymentRedirectUrl == null || paymentRedirectUrl.isBlank()) {
+            throw new IllegalArgumentException("paymentRedirectUrl must not be blank");
         }
         Objects.requireNonNull(now, "now must not be null");
         if (this.status != OrderStatus.AWAITING_PAYMENT) {
@@ -139,7 +171,12 @@ public class Order {
                     "Cannot attach payment session to order " + id + " in status " + status);
         }
         this.paymentSessionId = paymentSessionId.trim();
+        this.paymentRedirectUrl = paymentRedirectUrl.trim();
         this.updatedAt = now;
+    }
+
+    public boolean matchesRequest(String sku, int quantity) {
+        return sku != null && this.sku.equals(sku.trim()) && this.quantity == quantity;
     }
 
     public void cancel(Instant now) {
@@ -186,8 +223,16 @@ public class Order {
         return reservationId;
     }
 
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
     public String getPaymentSessionId() {
         return paymentSessionId;
+    }
+
+    public String getPaymentRedirectUrl() {
+        return paymentRedirectUrl;
     }
 
     public Instant getCreatedAt() {
