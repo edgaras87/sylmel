@@ -1,5 +1,6 @@
 package com.sylmel.ordering.internal;
 
+import com.sylmel.inventory.CommitReservationResult;
 import com.sylmel.inventory.InventoryFacade;
 import com.sylmel.ordering.OrderStatus;
 import com.sylmel.payments.PaymentFailedEvent;
@@ -9,6 +10,7 @@ import java.time.Clock;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -20,38 +22,61 @@ public class OrderPaymentEventListener {
 
     private final OrderRepository orderRepository;
     private final InventoryFacade inventoryFacade;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public OrderPaymentEventListener(
             OrderRepository orderRepository,
             InventoryFacade inventoryFacade,
+            ApplicationEventPublisher eventPublisher,
             Clock clock) {
         this.orderRepository = orderRepository;
         this.inventoryFacade = inventoryFacade;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
     @EventListener
     public void onPaymentSucceeded(PaymentSucceededEvent event) {
-        // Lock Order row so concurrent conflicting webhooks with different pspEventIds serialize cleanly.
+        // Scalar projection lookup keeps Order out of Hibernate's L1 cache while enforcing Reservation -> Stock -> Order lock order (ADR 0002).
+        UUID reservationId = findReservationIdOrThrow(event.orderId());
+        CommitReservationResult commitResult = inventoryFacade.commitReservation(reservationId);
         Order order = findOrderForUpdateOrThrow(event.orderId());
-        if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
-            if (order.getStatus() == OrderStatus.CANCELLED) {
-                log.warn(
-                        "Ignoring PaymentSucceededEvent {} for already-CANCELLED order {}",
-                        event.pspEventId(),
-                        order.getId());
+
+        switch (commitResult.outcome()) {
+            case COMMITTED -> {
+                if (order.getStatus() == OrderStatus.AWAITING_PAYMENT) {
+                    order.confirm(clock.instant());
+                    orderRepository.save(order);
+                }
             }
-            return;
+            case EXPIRED_ON_TOUCH, ALREADY_EXPIRED, ALREADY_RELEASED -> {
+                if (order.getStatus() == OrderStatus.AWAITING_PAYMENT) {
+                    order.cancel(clock.instant());
+                    orderRepository.save(order);
+                }
+                log.warn(
+                        "Late PaymentSucceededEvent {} for order {} (outcome={}); scheduling after-commit auto-refund",
+                        event.pspEventId(),
+                        order.getId(),
+                        commitResult.outcome());
+                eventPublisher.publishEvent(new LatePaymentDetectedEvent(
+                        order.getId(), event.pspEventId(), order.getTotalCents(), order.getCurrency()));
+            }
+            case ALREADY_COMMITTED -> log.warn(
+                    "Ignoring duplicate PaymentSucceededEvent {} for already-CONFIRMED order {}",
+                    event.pspEventId(),
+                    order.getId());
         }
-        inventoryFacade.commitReservation(order.getReservationId());
-        order.confirm(clock.instant());
-        orderRepository.save(order);
     }
 
     @EventListener
     public void onPaymentFailed(PaymentFailedEvent event) {
+        // Scalar projection lookup keeps Order out of Hibernate's L1 cache while enforcing Reservation -> Stock -> Order lock order (ADR 0002).
+        UUID reservationId = findReservationIdOrThrow(event.orderId());
+        inventoryFacade.releaseReservationIfActive(reservationId);
         Order order = findOrderForUpdateOrThrow(event.orderId());
+
         if (order.getStatus() != OrderStatus.AWAITING_PAYMENT) {
             if (order.getStatus() == OrderStatus.CONFIRMED) {
                 log.warn(
@@ -61,9 +86,17 @@ public class OrderPaymentEventListener {
             }
             return;
         }
-        inventoryFacade.releaseReservation(order.getReservationId());
         order.cancel(clock.instant());
         orderRepository.save(order);
+    }
+
+    private UUID findReservationIdOrThrow(UUID orderId) {
+        return orderRepository
+                .findReservationIdById(orderId)
+                .orElseThrow(() -> new DomainException(
+                        "ORDER_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Order not found: " + orderId));
     }
 
     private Order findOrderForUpdateOrThrow(UUID orderId) {

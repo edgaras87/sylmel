@@ -10,9 +10,11 @@ public interface InventoryFacade {
 
     ReservationView reserveStock(String sku, int quantity);
 
-    ReservationView commitReservation(UUID reservationId);
+    CommitReservationResult commitReservation(UUID reservationId);
 
     ReservationView releaseReservation(UUID reservationId);
+
+    boolean releaseReservationIfActive(UUID reservationId);
 
     ReservationView getReservation(UUID reservationId);
 

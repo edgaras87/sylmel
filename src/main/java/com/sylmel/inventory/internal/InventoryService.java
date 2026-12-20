@@ -1,7 +1,10 @@
 package com.sylmel.inventory.internal;
 
+import com.sylmel.inventory.CommitOutcome;
+import com.sylmel.inventory.CommitReservationResult;
 import com.sylmel.inventory.InventoryFacade;
 import com.sylmel.inventory.ReservationExpiredEvent;
+import com.sylmel.inventory.ReservationStatus;
 import com.sylmel.inventory.ReservationView;
 import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
@@ -85,9 +88,9 @@ public class InventoryService implements InventoryFacade {
 
     @Override
     @Transactional
-    public ReservationView commitReservation(UUID reservationId) {
+    public CommitReservationResult commitReservation(UUID reservationId) {
         Instant now = clock.instant();
-        // Serialize Reservation state transitions in PostgreSQL (prepares for Slice 6 expiry vs. webhook race).
+        // Global lock order: Reservation -> Stock -> Order (ADR 0002) prevents AB-BA deadlocks with expiry sweeps.
         Reservation reservation = reservationRepository
                 .findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new DomainException(
@@ -95,18 +98,36 @@ public class InventoryService implements InventoryFacade {
                         HttpStatus.NOT_FOUND,
                         "Reservation not found: " + reservationId));
 
+        if (reservation.getStatus() == ReservationStatus.EXPIRED) {
+            return new CommitReservationResult(toView(reservation), CommitOutcome.ALREADY_EXPIRED);
+        }
+        if (reservation.getStatus() == ReservationStatus.RELEASED) {
+            return new CommitReservationResult(toView(reservation), CommitOutcome.ALREADY_RELEASED);
+        }
+        if (reservation.getStatus() == ReservationStatus.COMMITTED) {
+            return new CommitReservationResult(toView(reservation), CommitOutcome.ALREADY_COMMITTED);
+        }
+
+        // On-touch expiry guard (ADR 0002): enforce strict now < expiresAt even before the background sweeper runs.
+        if (!now.isBefore(reservation.getExpiresAt())) {
+            reservation.expire(now);
+            Stock stock = lockStockOrThrow(reservation.getSku());
+            stock.release(reservation.getQuantity(), now);
+
+            stockRepository.save(stock);
+            Reservation saved = reservationRepository.save(reservation);
+            return new CommitReservationResult(toView(saved), CommitOutcome.EXPIRED_ON_TOUCH);
+        }
+
         reservation.commit(now);
 
         // Lock Stock row consistently with reserveStock/releaseReservation so concurrent updates cannot be lost (ADR 0001).
-        Stock stock = stockRepository
-                .findBySkuForUpdate(reservation.getSku())
-                .orElseThrow(() -> new IllegalStateException(
-                        "Stock missing for existing reservation SKU: " + reservation.getSku()));
+        Stock stock = lockStockOrThrow(reservation.getSku());
         stock.commit(reservation.getQuantity(), now);
 
         stockRepository.save(stock);
         Reservation saved = reservationRepository.save(reservation);
-        return toView(saved);
+        return new CommitReservationResult(toView(saved), CommitOutcome.COMMITTED);
     }
 
     @Override
@@ -123,15 +144,36 @@ public class InventoryService implements InventoryFacade {
         reservation.release(now);
 
         // Lock Stock row consistently with reserveStock so concurrent reserve+release cannot lose updates (ADR 0001).
-        Stock stock = stockRepository
-                .findBySkuForUpdate(reservation.getSku())
-                .orElseThrow(() -> new IllegalStateException(
-                        "Stock missing for existing reservation SKU: " + reservation.getSku()));
+        Stock stock = lockStockOrThrow(reservation.getSku());
         stock.release(reservation.getQuantity(), now);
 
         stockRepository.save(stock);
         Reservation saved = reservationRepository.save(reservation);
         return toView(saved);
+    }
+
+    @Override
+    @Transactional
+    public boolean releaseReservationIfActive(UUID reservationId) {
+        Instant now = clock.instant();
+        Reservation reservation = reservationRepository
+                .findByIdForUpdate(reservationId)
+                .orElseThrow(() -> new DomainException(
+                        "RESERVATION_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Reservation not found: " + reservationId));
+
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            return false;
+        }
+
+        reservation.release(now);
+        Stock stock = lockStockOrThrow(reservation.getSku());
+        stock.release(reservation.getQuantity(), now);
+
+        stockRepository.save(stock);
+        reservationRepository.save(reservation);
+        return true;
     }
 
     @Override
@@ -173,6 +215,12 @@ public class InventoryService implements InventoryFacade {
         }
 
         return expired.size();
+    }
+
+    private Stock lockStockOrThrow(String sku) {
+        return stockRepository
+                .findBySkuForUpdate(sku)
+                .orElseThrow(() -> new IllegalStateException("Stock missing for existing reservation SKU: " + sku));
     }
 
     private static StockView toView(Stock stock) {
