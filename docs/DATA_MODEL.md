@@ -13,11 +13,11 @@
 | `catalog` | `batch_sales` | None |
 | `inventory` | `stocks`, `reservations` | None (intra-module FK `reservations.sku → stocks.sku`) |
 | `ordering` | `orders` | None (`sku` and `reservation_id` are logical references only) |
-| `payments` *(Slice 5+)* | *(planned: webhook/event dedup table)* | None |
+| `payments` | `payment_webhook_events` | None (`order_id` is a logical reference only) |
 
 ---
 
-## 2. Entity-Relationship Diagram (`V1`–`V3`)
+## 2. Entity-Relationship Diagram (`V1`–`V4`)
 
 *Solid lines = enforced PostgreSQL foreign keys (intra-module only). Dashed lines = logical cross-module references (no DB FK).*
 
@@ -71,9 +71,18 @@ erDiagram
         timestamptz updated_at
     }
 
+    PAYMENT_WEBHOOK_EVENTS {
+        uuid id PK
+        varchar psp_event_id UK "non-blank, <=128"
+        uuid order_id "logical ref (no FK)"
+        varchar outcome "SUCCEEDED|FAILED"
+        timestamptz received_at
+    }
+
     STOCKS ||--o{ RESERVATIONS : "FK (inventory)"
     BATCH_SALES ||..|| STOCKS : "logical ref by sku"
     ORDERS ||..|| RESERVATIONS : "logical ref by reservation_id"
+    PAYMENT_WEBHOOK_EVENTS }o..|| ORDERS : "logical ref by order_id"
 ```
 
 ---

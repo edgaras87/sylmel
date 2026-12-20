@@ -77,8 +77,9 @@ public class InventoryService implements InventoryFacade {
     @Transactional
     public ReservationView commitReservation(UUID reservationId) {
         Instant now = clock.instant();
+        // Serialize Reservation state transitions in PostgreSQL (prepares for Slice 6 expiry vs. webhook race).
         Reservation reservation = reservationRepository
-                .findById(reservationId)
+                .findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new DomainException(
                         "RESERVATION_NOT_FOUND",
                         HttpStatus.NOT_FOUND,
@@ -103,7 +104,7 @@ public class InventoryService implements InventoryFacade {
     public ReservationView releaseReservation(UUID reservationId) {
         Instant now = clock.instant();
         Reservation reservation = reservationRepository
-                .findById(reservationId)
+                .findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new DomainException(
                         "RESERVATION_NOT_FOUND",
                         HttpStatus.NOT_FOUND,

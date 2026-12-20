@@ -60,6 +60,7 @@ class PaymentWebhookDedupIntegrationTest {
     @BeforeEach
     void resetState() {
         stubPaymentGateway.reset();
+        jdbcTemplate.execute("DELETE FROM payment_webhook_events");
         jdbcTemplate.execute("DELETE FROM orders");
         jdbcTemplate.execute("DELETE FROM reservations");
         jdbcTemplate.execute("DELETE FROM batch_sales");
@@ -87,6 +88,8 @@ class PaymentWebhookDedupIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(8);
         assertThat(stock.reservedQuantity()).isZero();
         assertThat(stock.soldQuantity()).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isEqualTo(1);
     }
 
     @Test
@@ -110,6 +113,8 @@ class PaymentWebhookDedupIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(10);
         assertThat(stock.reservedQuantity()).isZero();
         assertThat(stock.soldQuantity()).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isEqualTo(1);
     }
 
     @Test
@@ -133,6 +138,8 @@ class PaymentWebhookDedupIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(8);
         assertThat(stock.reservedQuantity()).isZero();
         assertThat(stock.soldQuantity()).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isEqualTo(1);
     }
 
     @Test
@@ -156,6 +163,8 @@ class PaymentWebhookDedupIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(10);
         assertThat(stock.reservedQuantity()).isZero();
         assertThat(stock.soldQuantity()).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isEqualTo(1);
     }
 
     @Test
@@ -182,6 +191,8 @@ class PaymentWebhookDedupIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(8);
         assertThat(stock.reservedQuantity()).isZero();
         assertThat(stock.soldQuantity()).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isEqualTo(3);
     }
 
     @Test

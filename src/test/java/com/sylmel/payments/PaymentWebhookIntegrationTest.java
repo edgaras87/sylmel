@@ -55,6 +55,7 @@ class PaymentWebhookIntegrationTest {
     @BeforeEach
     void resetState() {
         stubPaymentGateway.reset();
+        jdbcTemplate.execute("DELETE FROM payment_webhook_events");
         jdbcTemplate.execute("DELETE FROM orders");
         jdbcTemplate.execute("DELETE FROM reservations");
         jdbcTemplate.execute("DELETE FROM batch_sales");
@@ -95,6 +96,8 @@ class PaymentWebhookIntegrationTest {
         assertThat(stock.availableQuantity()).isEqualTo(8);
         assertThat(stock.reservedQuantity()).isEqualTo(2);
         assertThat(stock.soldQuantity()).isZero();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isZero();
     }
 
     @Test
@@ -177,6 +180,9 @@ class PaymentWebhookIntegrationTest {
                                 """.formatted(UUID.randomUUID())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM payment_webhook_events", Integer.class))
+                .isZero();
     }
 
     private void createAndOpenSale(String sku, int unitPriceCents, int initialQuantity) throws Exception {
