@@ -103,6 +103,22 @@ public class Stock {
         assertInvariants();
     }
 
+    public void commit(int quantity, Instant now) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        Objects.requireNonNull(now, "now must not be null");
+        if (reservedQuantity < quantity) {
+            throw new IllegalStateException(
+                    "Cannot commit " + quantity + " for SKU " + sku + ": only " + reservedQuantity + " reserved");
+        }
+
+        this.reservedQuantity -= quantity;
+        this.soldQuantity += quantity;
+        this.updatedAt = now;
+        assertInvariants();
+    }
+
     private void assertInvariants() {
         if (totalQuantity <= 0
                 || availableQuantity < 0

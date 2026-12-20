@@ -122,4 +122,39 @@ class OrderTest {
                     assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
                 });
     }
+
+    @Test
+    void confirmTransitionsAwaitingPaymentToConfirmed() {
+        Order order = Order.place("BF-2026-500G", 2, 1850, "EUR", UUID.randomUUID(), "idem-key-8", T0);
+
+        order.confirm(T1);
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
+        assertThat(order.getUpdatedAt()).isEqualTo(T1);
+    }
+
+    @Test
+    void confirmRejectsAlreadyConfirmedOrCancelledOrder() {
+        Order confirmed = Order.place("BF-2026-500G", 1, 1850, "EUR", UUID.randomUUID(), "idem-key-9", T0);
+        confirmed.confirm(T1);
+
+        assertThatThrownBy(() -> confirmed.confirm(T2))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+
+        Order cancelled = Order.place("BF-2026-500G", 1, 1850, "EUR", UUID.randomUUID(), "idem-key-10", T0);
+        cancelled.cancel(T1);
+
+        assertThatThrownBy(() -> cancelled.confirm(T2))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+    }
 }

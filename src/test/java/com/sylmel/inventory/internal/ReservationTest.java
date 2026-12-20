@@ -66,4 +66,39 @@ class ReservationTest {
                     assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
                 });
     }
+
+    @Test
+    void commitTransitionsActiveToCommitted() {
+        Reservation reservation = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+
+        reservation.commit(T1);
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.COMMITTED);
+        assertThat(reservation.getUpdatedAt()).isEqualTo(T1);
+    }
+
+    @Test
+    void commitRejectsAlreadyCommittedOrReleasedReservation() {
+        Reservation committed = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+        committed.commit(T1);
+
+        assertThatThrownBy(() -> committed.commit(T1.plusSeconds(10)))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+
+        Reservation released = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+        released.release(T1);
+
+        assertThatThrownBy(() -> released.commit(T1.plusSeconds(10)))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+    }
 }

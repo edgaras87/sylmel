@@ -179,6 +179,18 @@ public class Order {
         return sku != null && this.sku.equals(sku.trim()) && this.quantity == quantity;
     }
 
+    public void confirm(Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (this.status != OrderStatus.AWAITING_PAYMENT) {
+            throw new DomainException(
+                    "INVALID_STATE_TRANSITION",
+                    HttpStatus.CONFLICT,
+                    "Cannot confirm order " + id + " from status " + status);
+        }
+        this.status = OrderStatus.CONFIRMED;
+        this.updatedAt = now;
+    }
+
     public void cancel(Instant now) {
         Objects.requireNonNull(now, "now must not be null");
         if (this.status != OrderStatus.AWAITING_PAYMENT) {

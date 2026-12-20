@@ -105,4 +105,31 @@ class StockTest {
         assertThat(stock.getAvailableQuantity()).isEqualTo(8);
         assertThat(stock.getReservedQuantity()).isEqualTo(2);
     }
+
+    @Test
+    void commitMovesQuantityFromReservedToSold() {
+        Stock stock = Stock.initialize("BF-2026-500G", 10, T0);
+        stock.reserve(4, T1);
+
+        stock.commit(4, T2);
+
+        assertThat(stock.getTotalQuantity()).isEqualTo(10);
+        assertThat(stock.getAvailableQuantity()).isEqualTo(6);
+        assertThat(stock.getReservedQuantity()).isZero();
+        assertThat(stock.getSoldQuantity()).isEqualTo(4);
+        assertThat(stock.getUpdatedAt()).isEqualTo(T2);
+    }
+
+    @Test
+    void commitRejectsMoreThanReserved() {
+        Stock stock = Stock.initialize("BF-2026-500G", 10, T0);
+        stock.reserve(2, T1);
+
+        assertThatThrownBy(() -> stock.commit(3, T2))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(stock.getAvailableQuantity()).isEqualTo(8);
+        assertThat(stock.getReservedQuantity()).isEqualTo(2);
+        assertThat(stock.getSoldQuantity()).isZero();
+    }
 }

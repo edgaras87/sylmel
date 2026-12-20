@@ -75,6 +75,31 @@ public class InventoryService implements InventoryFacade {
 
     @Override
     @Transactional
+    public ReservationView commitReservation(UUID reservationId) {
+        Instant now = clock.instant();
+        Reservation reservation = reservationRepository
+                .findById(reservationId)
+                .orElseThrow(() -> new DomainException(
+                        "RESERVATION_NOT_FOUND",
+                        HttpStatus.NOT_FOUND,
+                        "Reservation not found: " + reservationId));
+
+        reservation.commit(now);
+
+        // Lock Stock row consistently with reserveStock/releaseReservation so concurrent updates cannot be lost (ADR 0001).
+        Stock stock = stockRepository
+                .findBySkuForUpdate(reservation.getSku())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Stock missing for existing reservation SKU: " + reservation.getSku()));
+        stock.commit(reservation.getQuantity(), now);
+
+        stockRepository.save(stock);
+        Reservation saved = reservationRepository.save(reservation);
+        return toView(saved);
+    }
+
+    @Override
+    @Transactional
     public ReservationView releaseReservation(UUID reservationId) {
         Instant now = clock.instant();
         Reservation reservation = reservationRepository

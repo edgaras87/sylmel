@@ -98,6 +98,18 @@ public class Reservation {
         this.updatedAt = now;
     }
 
+    public void commit(Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (this.status != ReservationStatus.ACTIVE) {
+            throw new DomainException(
+                    "INVALID_STATE_TRANSITION",
+                    HttpStatus.CONFLICT,
+                    "Cannot commit reservation " + id + " from status " + status);
+        }
+        this.status = ReservationStatus.COMMITTED;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }
