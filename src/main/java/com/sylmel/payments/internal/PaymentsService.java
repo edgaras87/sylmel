@@ -2,6 +2,7 @@ package com.sylmel.payments.internal;
 
 import com.sylmel.payments.PaymentSession;
 import com.sylmel.payments.PaymentsFacade;
+import com.sylmel.payments.RefundResult;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -25,5 +26,20 @@ public class PaymentsService implements PaymentsFacade {
             throw new IllegalArgumentException("currency must not be blank");
         }
         return paymentGateway.createSession(orderId, amountCents, currency.trim());
+    }
+
+    @Override
+    public RefundResult refundPayment(UUID orderId, String pspEventId, int amountCents, String currency) {
+        Objects.requireNonNull(orderId, "orderId must not be null");
+        if (pspEventId == null || pspEventId.isBlank()) {
+            throw new IllegalArgumentException("pspEventId must not be blank");
+        }
+        if (amountCents <= 0) {
+            throw new IllegalArgumentException("amountCents must be positive");
+        }
+        if (currency == null || currency.isBlank()) {
+            throw new IllegalArgumentException("currency must not be blank");
+        }
+        return paymentGateway.refund(orderId, pspEventId.trim(), amountCents, currency.trim());
     }
 }
