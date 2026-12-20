@@ -17,9 +17,10 @@
 
 ---
 
-## 2. Entity-Relationship Diagram (`V1`–`V4`)
+## 2. Entity-Relationship Diagram (`V1`–`V5`)
 
 *Solid lines = enforced PostgreSQL foreign keys (intra-module only). Dashed lines = logical cross-module references (no DB FK).*
+*Key performance indexes: `V5` adds partial index `idx_reservations_active_expires_at` on `reservations (expires_at) WHERE status = 'ACTIVE'` for bounded expiry sweeps.*
 
 ```mermaid
 erDiagram

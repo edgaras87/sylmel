@@ -110,6 +110,24 @@ public class Reservation {
         this.updatedAt = now;
     }
 
+    public void expire(Instant now) {
+        Objects.requireNonNull(now, "now must not be null");
+        if (this.status != ReservationStatus.ACTIVE) {
+            throw new DomainException(
+                    "INVALID_STATE_TRANSITION",
+                    HttpStatus.CONFLICT,
+                    "Cannot expire reservation " + id + " from status " + status);
+        }
+        if (now.isBefore(this.expiresAt)) {
+            throw new DomainException(
+                    "RESERVATION_NOT_EXPIRED",
+                    HttpStatus.CONFLICT,
+                    "Cannot expire reservation " + id + " before expiresAt " + expiresAt);
+        }
+        this.status = ReservationStatus.EXPIRED;
+        this.updatedAt = now;
+    }
+
     public UUID getId() {
         return id;
     }

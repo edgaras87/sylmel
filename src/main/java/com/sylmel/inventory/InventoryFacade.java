@@ -15,4 +15,6 @@ public interface InventoryFacade {
     ReservationView releaseReservation(UUID reservationId);
 
     ReservationView getReservation(UUID reservationId);
+
+    int expireStaleReservations();
 }

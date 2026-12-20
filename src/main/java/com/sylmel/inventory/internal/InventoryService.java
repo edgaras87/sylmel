@@ -1,12 +1,16 @@
 package com.sylmel.inventory.internal;
 
 import com.sylmel.inventory.InventoryFacade;
+import com.sylmel.inventory.ReservationExpiredEvent;
 import com.sylmel.inventory.ReservationView;
 import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,15 +20,21 @@ public class InventoryService implements InventoryFacade {
 
     private final StockRepository stockRepository;
     private final ReservationRepository reservationRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final int expirySweepBatchSize;
 
     public InventoryService(
             StockRepository stockRepository,
             ReservationRepository reservationRepository,
-            Clock clock) {
+            ApplicationEventPublisher eventPublisher,
+            Clock clock,
+            @Value("${sylmel.inventory.expiry-sweep-batch-size:50}") int expirySweepBatchSize) {
         this.stockRepository = stockRepository;
         this.reservationRepository = reservationRepository;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
+        this.expirySweepBatchSize = expirySweepBatchSize;
     }
 
     @Override
@@ -134,6 +144,35 @@ public class InventoryService implements InventoryFacade {
                         HttpStatus.NOT_FOUND,
                         "Reservation not found: " + reservationId));
         return toView(reservation);
+    }
+
+    @Override
+    @Transactional
+    public int expireStaleReservations() {
+        Instant now = clock.instant();
+        List<Reservation> expired =
+                reservationRepository.findExpiredActiveForUpdateSkipLocked(now, expirySweepBatchSize);
+        if (expired.isEmpty()) {
+            return 0;
+        }
+
+        for (Reservation reservation : expired) {
+            reservation.expire(now);
+
+            Stock stock = stockRepository
+                    .findBySkuForUpdate(reservation.getSku())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Stock missing for existing reservation SKU: " + reservation.getSku()));
+            stock.release(reservation.getQuantity(), now);
+
+            stockRepository.save(stock);
+            reservationRepository.save(reservation);
+
+            eventPublisher.publishEvent(new ReservationExpiredEvent(
+                    reservation.getId(), reservation.getSku(), reservation.getQuantity(), now));
+        }
+
+        return expired.size();
     }
 
     private static StockView toView(Stock stock) {

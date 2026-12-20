@@ -101,4 +101,43 @@ class ReservationTest {
                     assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
                 });
     }
+
+    @Test
+    void expireTransitionsActiveToExpiredAtOrAfterExpiresAt() {
+        Reservation reservation = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+        Instant atExpiry = reservation.getExpiresAt();
+
+        reservation.expire(atExpiry);
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.EXPIRED);
+        assertThat(reservation.getUpdatedAt()).isEqualTo(atExpiry);
+    }
+
+    @Test
+    void expireRejectsBeforeExpiresAt() {
+        Reservation reservation = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+        Instant beforeExpiry = reservation.getExpiresAt().minusMillis(1);
+
+        assertThatThrownBy(() -> reservation.expire(beforeExpiry))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("RESERVATION_NOT_EXPIRED");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+    }
+
+    @Test
+    void expireRejectsAlreadyTerminalReservation() {
+        Reservation committed = Reservation.create("BF-2026-500G", 2, T0, Reservation.DEFAULT_TTL);
+        committed.commit(T1);
+
+        assertThatThrownBy(() -> committed.expire(committed.getExpiresAt()))
+                .isInstanceOf(DomainException.class)
+                .satisfies(ex -> {
+                    DomainException de = (DomainException) ex;
+                    assertThat(de.getCode()).isEqualTo("INVALID_STATE_TRANSITION");
+                    assertThat(de.getStatus()).isEqualTo(HttpStatus.CONFLICT);
+                });
+    }
 }
