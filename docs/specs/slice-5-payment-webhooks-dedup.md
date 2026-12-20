@@ -1,9 +1,9 @@
 # Slice 5 — Payment Webhooks & Dedup
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Branch:** `feat/slice-5-payment-webhooks-dedup`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 5; Hotspots **H7** Webhook Idempotency & **H9** Payment Failure Release, **Lens 1 & 4B**)
-- **Verified by:** *(to be linked once tests are green)*
+- **Verified by:** [PaymentWebhookIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookIntegrationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [PaymentWebhookConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookConstraintsIntegrationTest.java), [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
