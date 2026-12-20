@@ -63,7 +63,7 @@
 1. **Database-enforced uniqueness:** PostgreSQL `UNIQUE (idempotency_key)` is the ultimate authority—even if two concurrent requests bypass the fast-path `findByIdempotencyKey` check simultaneously, at most **one** `Order` and **one** `Reservation` can commit for a given key.
 2. **Zero stock leak on race rollback:** When a racing duplicate hits `uq_orders_idempotency_key` inside Tx 1, PostgreSQL rolls back the entire transaction—including `stocks` decrement and `reservations` insert—preserving 4-bucket conservation (`available + reserved + sold == total`).
 3. **Payload comparison scope:** Compare normalized `sku` (`sku.trim()`) and `quantity`. Reusing a key with a different `sku` or `quantity` always returns `409 IDEMPOTENCY_CONFLICT` without modifying the existing order or stock.
-4. **`CANCELLED` order replay (Option A):** If the initial request failed PSP initiation and compensated (`Order` is `CANCELLED`, reservation `RELEASED`), retrying with the **same** `Idempotency-Key` and same payload returns `200 OK` with that existing `CANCELLED` order (`paymentSessionId = null`, `paymentRedirectUrl = null`) without re-reserving stock. To place a fresh attempt, the client must generate a new `Idempotency-Key`.
+4. **`CANCELLED` order replay (immutable idempotency key):** If the initial request failed PSP initiation and compensated (`Order` is `CANCELLED`, reservation `RELEASED`), retrying with the **same** `Idempotency-Key` and same payload returns `200 OK` with that existing `CANCELLED` order (`paymentSessionId = null`, `paymentRedirectUrl = null`) without re-reserving stock. To place a fresh attempt, the client must generate a new `Idempotency-Key`.
 5. **Concurrent replay during Tx 1 → Tx 2 window:** In a simultaneous double-click race, the losing thread may read the committed `Order` right after Tx 1 commits and milliseconds before Tx 2 attaches `paymentSessionId` / `paymentRedirectUrl`. In that window, `paymentSessionId` and `paymentRedirectUrl` may still be `null` on the losing thread's immediate `200 OK` response, while `id`, `reservationId`, `sku`, `quantity`, and `totalCents` match 100%; any subsequent retry after Tx 2 commits returns the populated session and redirect URL.
 6. **Validation precedence:** Missing/blank `Idempotency-Key` fails fast with `400 INVALID_IDEMPOTENCY_KEY`. For an existing key, payload mismatch returns `409 IDEMPOTENCY_CONFLICT` even if the sale has since closed or stock is now `0`.
 
@@ -86,7 +86,7 @@
 - **When** `POST /api/v1/orders` is called again with `Idempotency-Key: "key-2"` and `{ "sku": "BF-2026-500G", "quantity": 3 }` (or a different `sku`).
 - **Then** the API returns `409 Conflict` (`code = IDEMPOTENCY_CONFLICT`), the original order is unchanged, and `Stock` remains `(available = 8, reserved = 2)`.
 
-### Scenario 4 — Replay After PSP-Failure Compensation (`CANCELLED` Order, Option A)
+### Scenario 4 — Replay After PSP-Failure Compensation (`CANCELLED` Order)
 - **Given** `StubPaymentGateway` is configured to fail the next initiation, and `POST /api/v1/orders` with `Idempotency-Key: "key-3"` returns `502 Bad Gateway` (leaving the order `CANCELLED` and stock released).
 - **When** the client retries `POST /api/v1/orders` with the same `Idempotency-Key: "key-3"` and same payload.
 - **Then** the API returns `200 OK` with the existing `CANCELLED` order (`paymentSessionId = null`, `paymentRedirectUrl = null`), zero new reservations are created, and `Stock.availableQuantity` remains full.

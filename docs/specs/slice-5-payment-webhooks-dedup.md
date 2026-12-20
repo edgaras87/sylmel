@@ -66,7 +66,7 @@ To preserve strict acyclic module boundaries (verified by `ModularityTest`):
   - Synchronous `@EventListener` in `ordering.internal` consumes `PaymentSucceededEvent` and `PaymentFailedEvent`:
     - Locks the `Order` row (`findByIdForUpdate`) so concurrent webhooks with *different* `pspEventId`s for the same order serialize cleanly.
     - If `Order` is not found → throws `DomainException("ORDER_NOT_FOUND", HttpStatus.NOT_FOUND, ...)`.
-    - If `Order` is already terminal (`CONFIRMED` or `CANCELLED`) → logs `WARN` when the incoming outcome contradicts the current state (e.g., `PaymentFailed` on `CONFIRMED`, or `PaymentSucceeded` on `CANCELLED`), and returns cleanly without mutating `Order` or calling `InventoryFacade` (**Option B1**).
+    - If `Order` is already terminal (`CONFIRMED` or `CANCELLED`) → logs `WARN` when the incoming outcome contradicts the current state (e.g., `PaymentFailed` on `CONFIRMED`, or `PaymentSucceeded` on `CANCELLED`), and returns cleanly without mutating `Order` or calling `InventoryFacade` (`200 OK` no-op).
     - If `Order` is `AWAITING_PAYMENT`:
       - `PaymentSucceededEvent`: calls `inventoryFacade.commitReservation(order.getReservationId())`, then `order.confirm(now)`.
       - `PaymentFailedEvent`: calls `inventoryFacade.releaseReservation(order.getReservationId())`, then `order.cancel(now)`.
@@ -108,7 +108,7 @@ CREATE TABLE payment_webhook_events (
 1. **Database-enforced event deduplication (`H7`):** `UNIQUE (psp_event_id)` with `ON CONFLICT DO NOTHING` guarantees that under both sequential retries and concurrent multi-threaded webhook bursts for the same `pspEventId`, the domain event is published **at most once**.
 2. **All-or-nothing rollback safety:** Because dedup insert, `Order` transition, and `Stock`/`Reservation` mutation share one local ACID transaction, a failure in `ordering` or `inventory` rolls back the dedup row — preventing a lost payment where an event is marked "processed" even though the order stayed `AWAITING_PAYMENT`.
 3. **4-bucket stock conservation:** Every `PaymentSucceeded` moves exact `order.quantity` from `reserved → sold`; every `PaymentFailed` moves exact `order.quantity` from `reserved → available`. `available + reserved + sold == total` holds 100% before and after every webhook burst.
-4. **Already-terminal orders with a *different* `pspEventId` (Option B1):** Returning `200 OK` without mutating stock prevents infinite PSP retry loops while protecting against double-commit or double-release. Contradictory outcomes emit a `WARN` log for operator visibility.
+4. **Already-terminal orders with a *different* `pspEventId` (`200 OK` no-op):** Returning `200 OK` without mutating stock prevents infinite PSP retry loops while protecting against double-commit or double-release. Contradictory outcomes emit a `WARN` log for operator visibility.
 5. **Concurrent conflicting webhooks for the same `Order`:** If `PaymentSucceeded (evt_1)` and `PaymentFailed (evt_2)` arrive simultaneously for the same order, `SELECT ... FOR UPDATE` on `orders` serializes them: the winner transitions the order (`CONFIRMED` or `CANCELLED`) and mutates stock once; the loser sees a terminal order and exits as a `200 OK` no-op.
 6. **Unauthorized requests never touch the DB:** Invalid/missing `X-Webhook-Secret` returns `401` before any dedup insert or order lookup.
 
@@ -146,7 +146,7 @@ CREATE TABLE payment_webhook_events (
 - **When** `POST /api/v1/webhooks/payments` is called with `pspEventId = "evt_unknown_1"` and that unknown `orderId`.
 - **Then** the API returns `404 Not Found` (`code = ORDER_NOT_FOUND`), and **zero** rows exist in `payment_webhook_events` for `evt_unknown_1`.
 
-### Scenario 7 — New `pspEventId` on Already-Terminal `Order` (Option B1)
+### Scenario 7 — New `pspEventId` on Already-Terminal `Order` (`200 OK` No-Op)
 - **Given** an order is already `CONFIRMED` via `evt_1` (`Stock: available=8, reserved=0, sold=2`).
 - **When** a webhook arrives with a **new** `pspEventId = "evt_2"` and `outcome = FAILED` (or `SUCCEEDED`) for the same order.
 - **Then** the API returns `200 OK` (`status = PROCESSED`), `Order` remains `CONFIRMED`, `Reservation` remains `COMMITTED`, `Stock` stays `(8, 0, 2)`, and `evt_2` is recorded in `payment_webhook_events`.
