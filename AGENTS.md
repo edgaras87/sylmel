@@ -55,6 +55,7 @@ Keep active rules and historical rationale separate so nothing is maintained twi
 - **Incremental green commits:** Implement capability slices bottom-up one complete layer at a time (e.g., DB migration + constraint tests → domain module + unit tests → API + integration tests), committing each layer on the slice branch once tests are green instead of scaffolding all layers with broken stubs at once.
 - **Data model sync:** Update `docs/DATA_MODEL.md` whenever a Flyway migration adds or alters tables or relations.
 - **Comment discipline:** Add a 1-line "why" or ADR pointer comment only where intent is non-obvious (e.g., `@Transactional` boundaries, locking queries); avoid spraying roadmap/hotspot IDs across production code.
+- **Self-contained wording:** Never leak ad-hoc chat labels (e.g., `Option B1`) into specs, code comments, or commit messages—use explicit policy names or terms defined in permanent docs/ADRs.
 - **Slice-close lookback & notes hints:** Flag notable trade-offs/gotchas briefly during implementation; before closing a slice, verify all tests & spec scenarios, mark the spec `Implemented` + link it from `docs/ROADMAP.md`, and offer 1–3 concise takeaways for the user to optionally capture in local `NOTES.local.md`.
 
 ## Session Handoff
