@@ -1,9 +1,9 @@
 # Slice 6 — Expiry Sweep & Late-Payment Race
 
-- **Status:** Draft
+- **Status:** Implemented
 - **Branch:** `feat/slice-6-expiry-late-payment`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 6; Hotspots **H6** Reservation Expiry & **H8** Late Payment vs. Expiry, **Lens 2C, 5A, 5B** + [ADR 0002](../decisions/0002-late-payment-expiry-policy.md))
-- **Verified by:** *(to be linked once implemented)*
+- **Verified by:** [ReservationExpiryIntegrationTest.java](../../src/test/java/com/sylmel/inventory/ReservationExpiryIntegrationTest.java), [ExpiryLatePaymentRaceIntegrationTest.java](../../src/test/java/com/sylmel/payments/ExpiryLatePaymentRaceIntegrationTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 

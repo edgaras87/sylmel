@@ -44,7 +44,8 @@ We need clear, enforceable policies for:
 ### 4. Concurrency & Deadlock Prevention (Lens 2C)
 
 - **Sweeper batching:** Bounded `SELECT ... FOR UPDATE SKIP LOCKED` (`LIMIT 50`) backed by a partial index `ON reservations (expires_at) WHERE status = 'ACTIVE'` so overlapping sweepers or in-flight webhooks never stall on locked rows.
-- **Global lock ordering:** Both the expiry sweeper and the payment webhook acquire PostgreSQL row locks in the exact same order: **`Reservation → Stock → Order`** (webhook reads `order.reservationId` unlocked first, locks `Reservation` & `Stock` inside `InventoryService`, then locks `Order` in `OrderPaymentEventListener`).
+- **Application `@Scheduled` + injected `Clock` `:now` (vs. PostgreSQL `pg_cron` + `NOW()`):** Keeping the sweeper in Java preserves Bounded Context boundaries (`inventory` publishes `ReservationExpiredEvent` → `ordering` cancels `orders` without cross-module SQL), keeps domain rules in one place, avoids app-vs-DB clock skew, and enables millisecond deterministic tests via `MutableClock`.
+- **Global lock ordering:** Both the expiry sweeper and the payment webhook acquire PostgreSQL row locks in the exact same order: **`Reservation → Stock → Order`** (webhook reads `order.reservationId` via a scalar projection query so `Order` stays out of Hibernate's L1 cache before locking `Reservation`, `Stock`, and finally `Order`).
 
 ## Decision
 

@@ -2,11 +2,19 @@ package com.sylmel;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
+import org.springframework.modulith.docs.Documenter;
 
 class ModularityTest {
 
+    private static final ApplicationModules MODULES = ApplicationModules.of(SylmelApplication.class);
+
     @Test
     void verifiesModularStructure() {
-        ApplicationModules.of(SylmelApplication.class).verify();
+        MODULES.verify();
+    }
+
+    @Test
+    void writesModuleDocumentation() {
+        new Documenter(MODULES).writeDocumentation();
     }
 }
