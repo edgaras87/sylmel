@@ -14,6 +14,7 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | Step-by-step execution | [AGENTS.md](../AGENTS.md#step-by-step-execution) | Always |
 | Session handoff | [AGENTS.md](../AGENTS.md#session-handoff) | When pausing or resuming across sessions |
 | Engineering ownership (80/20 split) | [AGENTS.md](../AGENTS.md#engineering-ownership-8020-split) | Always |
+| Module package layout | [AGENTS.md](../AGENTS.md#module-package-layout) | Always |
 
 ## On-Demand Skills
 
@@ -26,6 +27,7 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | ADR | Status | Summary |
 | :--- | :--- | :--- |
 | [0001: Stock Concurrency Locking](../docs/decisions/0001-stock-concurrency-locking.md) | Provisional | PostgreSQL `SELECT ... FOR UPDATE` (`PESSIMISTIC_WRITE`) for hot-row stock mutations over `synchronized`, `@Version`, and atomic `UPDATE` |
+| [0002: Late-Payment vs. Expiry Policy](../docs/decisions/0002-late-payment-expiry-policy.md) | Provisional | Strict terminal expiry + `AFTER_COMMIT` auto-refund + global `Reservation → Stock → Order` lock order |
 
 ### Tooling ADRs (`.agents/decisions/`)
 

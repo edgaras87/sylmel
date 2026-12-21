@@ -73,3 +73,10 @@ Preserve real engineering ownership over core backend guarantees instead of lett
 - **User writes the critical 20% by hand:** Do not auto-implement or overwrite domain invariants, SQL schema constraints, core business logic, `@Transactional` boundaries, locking queries, or failure-mode fixes unless the user explicitly asks.
 - **Explain before fixing:** When a test or transaction fails, explain *why* it failed and guide debugging instead of jumping straight to patching the code.
 - **Failure-mode slice progression:** For concurrency, idempotency, or state-machine slices, leave real engineering progression in Git history (*naive implementation → failing proof test → fix turning test green*).
+
+## Module Package Layout
+
+- **Public API at module root:** Place facades, read views, public enums, exceptions, and cross-module events directly in `com.sylmel.<module>` (Spring Modulith's default public API).
+- **Private internals under `internal/`:** Keep implementations, entities, repositories, controllers, and module-internal events under `com.sylmel.<module>.internal` (enforced by `ModularityTest`).
+- **Subpackage vocabulary:** Inside `internal/`, use `web/` (controllers + HTTP DTOs), `application/` (services, tx helpers, listeners, schedulers, internal events), `domain/` (JPA entities, repositories, persisted enums), and `gateway/` (external ACL ports/adapters). Always separate `web/` when a module exposes HTTP; small cores (≤ 5 classes) may stay flat in `internal/`. Keep `domain/` free of `web/` imports, and mirror subpackages in `src/test/java` for unit tests.
+- **Visibility inside `internal/`:** Keep classes/methods package-private when used only within the same subpackage; make them `public` when shared across `internal/*` subpackages (`ModularityTest` enforces module boundaries).
