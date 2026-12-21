@@ -94,3 +94,21 @@ erDiagram
 - **Local ACID without premature distributed-systems tax:** Sharing one Postgres instance in `v1` keeps a single Flyway migration pipeline, a single connection pool, and local ACID transactions where needed (e.g., atomic `BatchSale` + `Stock` creation, or `ReserveStock` + `Order` in checkout Tx 1).
 - **Intra-module FKs are encouraged:** Tables inside the same bounded context (like `reservations.sku → stocks.sku` inside `inventory`) *should* use real foreign keys for referential integrity.
 - **Future escalation path:** If DB-level permission isolation is ever needed inside the monolith, move each context into its own PostgreSQL `SCHEMA` (`inventory.stocks`, `ordering.orders`). Only split into physically separate databases if a context is extracted into an independently deployed service.
+
+---
+
+## 4. Transaction & Lock Matrix (`v1`)
+
+To prevent AB-BA deadlocks (`40P01`) across concurrent flows, every multi-table transaction acquires locks **strictly left-to-right** in one global order: **`1. reservations → 2. stocks → 3. orders`** (see [ADR 0001](decisions/0001-stock-concurrency-locking.md) and [ADR 0002](decisions/0002-late-payment-expiry-policy.md)). All locking queries are named `*ForUpdate*`.
+
+| Write Flow | Transaction Owner | `1. reservations` | `2. stocks` | `3. orders` | External Calls (Outside Transaction) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Place order (Tx 1)** | `OrderPlacementTx` | `INSERT` *(new)* | `FOR UPDATE` | `INSERT` *(`UNIQUE` key)* | PSP session — after Tx 1 commits (`CheckoutService`) |
+| **Attach payment session (Tx 2)** | `OrderPlacementTx` | — | — | `UPDATE` *(unlocked)* | None |
+| **Compensate PSP failure** | `OrderPlacementTx` | `FOR UPDATE` | `FOR UPDATE` | `UPDATE` *(unlocked)* | None |
+| **Payment webhook** | `PaymentWebhookService` | `FOR UPDATE` | `FOR UPDATE` | `FOR UPDATE` | PSP auto-refund — after commit (`@TransactionalEventListener`) |
+| **Expiry sweep** | `InventoryService` | `FOR UPDATE SKIP LOCKED` | `FOR UPDATE` | `FOR UPDATE` | None |
+
+- **Checkout two-transaction split (`Tx 1 → PSP → Tx 2`):** `CheckoutService.placeOrder` is non-transactional—it commits **Tx 1** (reserve stock + create order) before calling the external PSP, then commits **Tx 2** (save payment session) or runs **Compensate PSP failure**, so PostgreSQL locks and connections are never held across network calls.
+- **Webhook deduplication:** `payment_webhook_events` runs `INSERT ... ON CONFLICT (psp_event_id) DO NOTHING` at the start of the webhook transaction (serialized by its `UNIQUE` index, no `FOR UPDATE`).
+- **Pure reads** (`getStock`, `getAvailability`, `getOrder`, `getReservation`) acquire **zero** row locks (PostgreSQL MVCC).
