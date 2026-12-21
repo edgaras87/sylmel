@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sylmel.TestcontainersConfiguration;
 import com.sylmel.inventory.InventoryFacade;
 import com.sylmel.inventory.StockView;
-import com.sylmel.payments.internal.StubPaymentGateway;
+import com.sylmel.payments.internal.gateway.StubPaymentGateway;
 import java.util.Map;
 import java.util.Queue;
 import java.util.UUID;

@@ -14,7 +14,7 @@ import com.sylmel.TestcontainersConfiguration;
 import com.sylmel.inventory.InventoryFacade;
 import com.sylmel.inventory.ReservationStatus;
 import com.sylmel.inventory.StockView;
-import com.sylmel.payments.internal.StubPaymentGateway;
+import com.sylmel.payments.internal.gateway.StubPaymentGateway;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;

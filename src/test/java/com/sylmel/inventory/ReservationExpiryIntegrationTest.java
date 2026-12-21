@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sylmel.MutableClock;
 import com.sylmel.MutableClockConfiguration;
 import com.sylmel.TestcontainersConfiguration;
-import com.sylmel.payments.internal.StubPaymentGateway;
+import com.sylmel.payments.internal.gateway.StubPaymentGateway;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
