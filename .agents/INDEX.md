@@ -47,5 +47,5 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | [pr-and-ci-guide.md](docs/pr-and-ci-guide.md) | Draft personal cheat sheet for GitHub PR + Actions CI loop, red→green proof-test commits, and CodeRabbit triage |
 | [preparation-roadmap.md](docs/preparation-roadmap.md) | Pre-execution checklist for this project (harness prep + framing handoff to `docs/ROADMAP.md`) |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
-| [spec-driven-development-guide.md](docs/spec-driven-development-guide.md) | Lightweight per-slice SDD guide, doc responsibilities split (`OVERVIEW` / `ROADMAP` / `specs` / `decisions`), and slice spec template |
+| [spec-driven-development-guide.md](docs/spec-driven-development-guide.md) | Lightweight per-slice SDD guide, living-vs-historical doc responsibilities split, slice graduation rule, and spec template |
 | [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend lens: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |

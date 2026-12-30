@@ -25,41 +25,47 @@ In AI-assisted engineering, SDD is the antidote to "vibe coding": instead of pro
 
 ---
 
-## 3. Document Responsibilities Split (Zero Duplication)
+## 3. Document Responsibilities Split: Living Truth vs. Point-in-Time History
 
-Each project doc owns a distinct zoom level so nothing is maintained twice:
+Every project doc owns **one** clear responsibility so nothing is maintained in two places:
 
-| Document | Zoom Level | Owns |
-| :--- | :--- | :--- |
-| `docs/OVERVIEW.md` | **Strategic** | Multi-release vision, Ubiquitous Language, Context Map, `v1` / `v2` / `v3` release split |
-| `docs/ROADMAP.md` | **Release (`v1`)** | Cross-cutting release policies (H1–H9), Event Storming, 5 Tactical Design Lenses, tech stack, and the ordered slice table (linking to each slice spec) |
-| `docs/specs/slice-N-<slug>.md` | **Single Slice** | Build-ready contract for **one** slice: exact API/config/module contracts, invariants, edge cases, Given/When/Then acceptance scenarios, and 80/20 ownership split |
-| `docs/decisions/NNNN-<slug>.md` | **Major "Why"** | Write-once ADRs for key tradeoffs (e.g., H3 locking strategy, H8 late-payment policy) |
+| Category | Document | Owns (Single Source of Truth) | Updated when? |
+| :--- | :--- | :--- | :--- |
+| **Front door** | `README.md` | 30-second pitch, tech stack, module overview, key guarantees, how to run/test, links to `docs/` | Release milestones |
+| **Living truth** | `docs/OVERVIEW.md` | Strategic domain map: business story, Big-Picture Event Storming, Bounded Contexts, Context Map, Ubiquitous Language, release split (`v1`/`v2`/`v3`) | New release or new bounded context |
+| **Living truth** | `docs/DATA_MODEL.md` | Persistence & concurrency truth: table ownership, ER diagram, cross-module FK policy, **Transaction & Lock Matrix** | Any Flyway migration or lock/tx boundary change |
+| **Living truth** | `docs/EVENTS.md` | Reactive truth: event catalog (producer, consumers, sync-in-tx vs. `AFTER_COMMIT`) and event flow map | Any new or changed domain event/listener |
+| **Execution plan** | `docs/ROADMAP.md` | Active release policies, Design-Level Event Storming, concise tactical links, and the ordered slice tracker (linking to each slice spec) | Start/end of slices & releases |
+| **Point-in-time** | `docs/decisions/NNNN-*.md` | Write-once ADRs capturing major trade-offs we shouldn't re-litigate (e.g., locking strategy, late-payment expiry policy) | Write-once (`Provisional → Accepted → Superseded`) |
+| **Point-in-time** | `docs/specs/slice-N-<slug>.md` | Pre-code RFC/contract for **one** slice: exact API/module contracts, invariants, edge cases, Given/When/Then scenarios, out of scope | Write-once (`Draft → Approved → Implemented`, then frozen) |
 
-**Rule of thumb:** A slice spec never repeats global policies from `ROADMAP.md`—it references them and nails down the exact contracts and test scenarios for that slice alone.
+**Rule of thumb:** A slice spec never repeats global policies from `ROADMAP.md` or tech stack from `README.md`—it references them and nails down only the contracts and test scenarios for that slice.
 
 ---
 
-## 4. Per-Slice SDD Lifecycle
+## 4. Per-Slice SDD Lifecycle & Graduation Rule
 
 1. **Cut the slice branch** (e.g., `feat/slice-N-<slug>`).
-2. **Draft & approve the 1-page spec** at `docs/specs/slice-N-<slug>.md` (`Status: Draft → Approved`).
-3. **Commit the approved spec** first on the slice branch (`docs(spec): add slice N <slug> specification`).
+2. **Draft & approve the 1-page spec** at `docs/specs/slice-N-<slug>.md` (`Status: Draft → Approved`), and agree on the 80/20 ownership split in the chat mini-contract (keep workflow splits out of public specs).
+3. **Commit the approved spec** first on the slice branch (`docs: add slice N <slug> specification`).
 4. **Implement & prove against the spec:**
-   - Follow the 80/20 split declared in the spec.
+   - Follow the agreed 80/20 ownership split.
    - Turn Acceptance Scenarios directly into JUnit + Testcontainers tests (for hardening slices: *naive → failing proof test → fix*).
-5. **Close the slice:**
-   - Update the spec to `Status: Implemented` and link the verifying test classes.
-   - Add a link to the spec in `docs/ROADMAP.md`'s slice table.
-   - Merge the slice branch into `main`.
-
-**Living spec principle:** Once a slice is implemented, the **executable test suite + Flyway SQL constraints + ADRs** are the primary enforcement. If a later slice intentionally changes an earlier contract, update the relevant spec or note the change rather than letting prose rot.
+5. **Graduate lasting truth & close the slice:**
+   Nothing important should live *only* inside a finished slice spec. Before closing the slice, **graduate** lasting truth into its permanent home:
+   - New/changed tables, constraints, or locks → `docs/DATA_MODEL.md`
+   - New/changed domain events or listeners → `docs/EVENTS.md`
+   - Major architectural trade-offs → `docs/decisions/NNNN-<slug>.md` (ADR)
+   - Executable behavior & edge cases → automated tests (`src/test/...`)
+   - Slice completion & link → `docs/ROADMAP.md`
+   - Stamp the spec `Status: Implemented`, link the verifying test classes, and **freeze it** (treat completed specs as immutable history, not living docs).
+   - Merge the slice branch into `main` via PR once CI is green.
 
 ---
 
 ## 5. Slice Spec Template (`docs/specs/slice-N-<slug>.md`)
 
-Keep each slice spec crisp (~1 page):
+Keep each slice spec crisp (~60–90 lines; agree on the 80/20 ownership split in chat rather than committing it into the spec):
 
 ```markdown
 # Slice N — <Title>
@@ -82,8 +88,4 @@ Keep each slice spec crisp (~1 page):
 ## 4. Acceptance & Proof Scenarios
 *(Concrete Given / When / Then cases mapping directly to JUnit + Testcontainers tests.)*
 1. **Scenario name:** Given ..., when ..., then ...
-
-## 5. Ownership Split (80/20)
-- **AI scaffolds (80%):** ...
-- **Human writes by hand (20%):** ...
 ```
