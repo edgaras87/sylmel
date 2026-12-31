@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Branch:** `feat/slice-1-batch-sale-stock`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 1; Hotspot **H1** — Sale Gate & Stock Setup)
-- **Verified by:** [BatchSaleTest.java](../../src/test/java/com/sylmel/catalog/internal/BatchSaleTest.java), [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [BatchSaleIntegrationTest.java](../../src/test/java/com/sylmel/catalog/BatchSaleIntegrationTest.java), [StockConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/inventory/StockConstraintsIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Verified by:** [BatchSaleTest.java](../../../../src/test/java/com/sylmel/catalog/internal/BatchSaleTest.java), [StockTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/StockTest.java), [BatchSaleIntegrationTest.java](../../../../src/test/java/com/sylmel/catalog/BatchSaleIntegrationTest.java), [StockConstraintsIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/StockConstraintsIntegrationTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -154,11 +154,3 @@
 
 ---
 
-## 5. Ownership Split (80/20)
-
-- **AI scaffolds (80%):** Public DTO `record`s (`BatchSaleView`, `StockView`), `BatchSaleStatus`, `CatalogFacade` & `InventoryFacade` interfaces, Spring Data JPA repository interfaces, REST controller & request/response DTOs, and unit + Testcontainers integration test suites.
-- **Human writes by hand (20%):**
-  1. Flyway migration `src/main/resources/db/migration/V1__create_batch_sale_and_stock.sql` (DDL + `CHECK`/`UNIQUE` constraints).
-  2. `BatchSale` entity state transitions (`open(Instant)`, `close(Instant)`) and domain invariants.
-  3. `Stock` entity 4-bucket initialization and invariant guards.
-  4. `@Transactional` service boundary for atomic `BatchSale` + `Stock` creation.

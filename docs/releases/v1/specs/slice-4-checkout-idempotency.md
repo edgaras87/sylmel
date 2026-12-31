@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Branch:** `feat/slice-4-checkout-idempotency`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 4; Hotspot **H5** Checkout Idempotency, **Lens 4A**)
-- **Verified by:** [CheckoutIdempotencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIdempotencyIntegrationTest.java), [OrderConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [CheckoutIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Verified by:** [CheckoutIdempotencyIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/CheckoutIdempotencyIntegrationTest.java), [OrderConstraintsIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [OrderTest.java](../../../../src/test/java/com/sylmel/ordering/internal/domain/OrderTest.java), [CheckoutIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -12,7 +12,7 @@
 - **Goal:** Make `POST /api/v1/orders` safely retryable and resilient to simultaneous double-clicks via a required `Idempotency-Key` header backed by a PostgreSQL `UNIQUE (idempotency_key)` constraint, payload comparison (`sku`, `quantity`), and unique-violation catch-and-read recovery.
 - **Failure-Mode Progression (`AGENTS.md`):**
   1. Commit this spec on `feat/slice-4-checkout-idempotency`.
-  2. Add Flyway `V3` migration (`idempotency_key` + `UNIQUE` + `payment_redirect_url` on `orders`) + sync [DATA_MODEL.md](../DATA_MODEL.md) + DB constraint tests.
+  2. Add Flyway `V3` migration (`idempotency_key` + `UNIQUE` + `payment_redirect_url` on `orders`) + sync [DATA_MODEL.md](../../../DATA_MODEL.md) + DB constraint tests.
   3. Commit **failing** proof tests covering missing/blank header (`400`), sequential retry (`200 OK`, no double reservation), payload mismatch (`409 IDEMPOTENCY_CONFLICT`), `CANCELLED` order replay, and simultaneous double-click race.
   4. Implement the idempotency check, unique-violation catch-and-read, and replay response assembly (user's 20% ownership) turning all proof tests green, and update existing Slice 2/3 checkout tests to pass `Idempotency-Key`.
 - **Out of Scope:**
@@ -103,13 +103,3 @@
 
 ---
 
-## 5. Engineering Ownership Split (80/20)
-
-- **AI (80%):**
-  - Draft this spec (`docs/specs/slice-4-checkout-idempotency.md`) and update [docs/DATA_MODEL.md](../DATA_MODEL.md).
-  - Write DB constraint tests (`V3`) and the failing Testcontainers PostgreSQL proof tests for Scenarios 1–6 (including updating Slice 2/3 tests to supply `Idempotency-Key`).
-  - Handle DTO/controller plumbing (`OrderController` header extraction & `201`/`200` status switch, `CheckoutResult` wrapper record).
-- **User (20%):**
-  - Write/review Flyway `V3__add_order_idempotency_key.sql` (`NOT NULL`, `CHECK`, `UNIQUE`).
-  - Update [Order.java](../../src/main/java/com/sylmel/ordering/internal/Order.java) (`idempotencyKey`, `paymentRedirectUrl`, payload-match helper `matchesRequest(sku, quantity)`).
-  - Implement the core idempotency flow & `DataIntegrityViolationException` catch-and-read recovery in [CheckoutService.java](../../src/main/java/com/sylmel/ordering/internal/CheckoutService.java) and [OrderPlacementTx.java](../../src/main/java/com/sylmel/ordering/internal/OrderPlacementTx.java).

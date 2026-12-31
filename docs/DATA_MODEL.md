@@ -80,7 +80,7 @@ erDiagram
         timestamptz received_at
     }
 
-    STOCKS ||--o{ RESERVATIONS : "FK (inventory)"
+    STOCKS ||--o{ RESERVATIONS : "FK by sku"
     BATCH_SALES ||..|| STOCKS : "logical ref by sku"
     ORDERS ||..|| RESERVATIONS : "logical ref by reservation_id"
     PAYMENT_WEBHOOK_EVENTS }o..|| ORDERS : "logical ref by order_id"
@@ -99,7 +99,44 @@ erDiagram
 
 ## 4. Transaction & Lock Matrix (`v1`)
 
-To prevent AB-BA deadlocks (`40P01`) across concurrent flows, every multi-table transaction acquires locks **strictly left-to-right** in one global order: **`1. reservations → 2. stocks → 3. orders`** (see [ADR 0001](decisions/0001-stock-concurrency-locking.md) and [ADR 0002](decisions/0002-late-payment-expiry-policy.md)). All locking queries are named `*ForUpdate*`.
+To prevent AB-BA deadlocks (SQLSTATE `40P01`) across concurrent flows, every multi-table transaction acquires locks **strictly left-to-right** in one global order: **`1. reservations → 2. stocks → 3. orders`** (see [ADR 0001](decisions/0001-stock-concurrency-locking.md) and [ADR 0002](decisions/0002-late-payment-expiry-policy.md)). All locking queries are named `*ForUpdate*`.
+
+**Legend:**
+- 🟥 **Row-locked (`FOR UPDATE` / `FOR UPDATE SKIP LOCKED`)**
+- 🟦 **Unlocked write (`INSERT` new / plain `UPDATE`)**
+- 🟪 **External PSP call** *(outside DB transaction, after `COMMIT`)*
+
+```mermaid
+flowchart TB
+    subgraph Checkout["Place Order (Tx 1 -> PSP -> Tx 2)"]
+        direction LR
+        P1["2. stocks: FOR UPDATE"]:::lock --> P2["reservations + orders: INSERT new"]:::write
+        P2 -. "COMMIT" .-> P3(["External PSP: createSession"]):::external
+        P3 -. "Tx 2" .-> P4["3. orders: UPDATE unlocked"]:::write
+    end
+
+    subgraph Compensate["Compensate PSP Failure"]
+        direction LR
+        C1["1. reservations: FOR UPDATE"]:::lock --> C2["2. stocks: FOR UPDATE"]:::lock --> C3["3. orders: UPDATE unlocked"]:::write
+    end
+
+    subgraph Webhook["Payment Webhook (dedup ON CONFLICT)"]
+        direction LR
+        W1["1. reservations: FOR UPDATE"]:::lock --> W2["2. stocks: FOR UPDATE"]:::lock --> W3["3. orders: FOR UPDATE"]:::lock
+        W3 -. "COMMIT (late payment)" .-> W4(["External PSP: auto-refund"]):::external
+    end
+
+    subgraph Expiry["Expiry Sweep"]
+        direction LR
+        E1["1. reservations: FOR UPDATE SKIP LOCKED"]:::lock --> E2["2. stocks: FOR UPDATE"]:::lock --> E3["3. orders: FOR UPDATE"]:::lock
+    end
+
+    Checkout ~~~ Compensate ~~~ Webhook ~~~ Expiry
+
+    classDef lock fill:#880808,stroke:#ef9a9a,color:#ffffff,stroke-width:1.5px
+    classDef write fill:#1565c0,stroke:#64b5f6,color:#ffffff,stroke-width:1.5px
+    classDef external fill:#4a148c,stroke:#ab47bc,color:#ffffff,stroke-width:1.5px
+```
 
 | Write Flow | Transaction Owner *(+ sync listeners)* | `1. reservations` | `2. stocks` | `3. orders` | External Calls (Outside Transaction) |
 | :--- | :--- | :--- | :--- | :--- | :--- |

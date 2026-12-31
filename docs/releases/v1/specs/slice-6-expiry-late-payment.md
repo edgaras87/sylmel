@@ -2,8 +2,8 @@
 
 - **Status:** Implemented
 - **Branch:** `feat/slice-6-expiry-late-payment`
-- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 6; Hotspots **H6** Reservation Expiry & **H8** Late Payment vs. Expiry, **Lens 2C, 5A, 5B** + [ADR 0002](../decisions/0002-late-payment-expiry-policy.md))
-- **Verified by:** [ReservationExpiryIntegrationTest.java](../../src/test/java/com/sylmel/inventory/ReservationExpiryIntegrationTest.java), [ExpiryLatePaymentRaceIntegrationTest.java](../../src/test/java/com/sylmel/payments/ExpiryLatePaymentRaceIntegrationTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 6; Hotspots **H6** Reservation Expiry & **H8** Late Payment vs. Expiry, **Lens 2C, 5A, 5B** + [ADR 0002](../../../decisions/0002-late-payment-expiry-policy.md))
+- **Verified by:** [ReservationExpiryIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/ReservationExpiryIntegrationTest.java), [ExpiryLatePaymentRaceIntegrationTest.java](../../../../src/test/java/com/sylmel/payments/ExpiryLatePaymentRaceIntegrationTest.java), [ReservationTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/ReservationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -11,13 +11,13 @@
 
 - **Goal:** Implement two-layered 15-minute reservation expiry (**H6**: `@Scheduled` background sweep returning abandoned stock + on-touch `now < expiresAt` guard on commit via injected `Clock`), and harden the concurrent expiry-sweep vs. `PaymentSucceeded` webhook race (**H8**) with deadlock-free PostgreSQL row locking and strict terminal expiry + automatic refund (`PaymentsFacade.refundPayment(...)` executed after transaction commit).
 - **Failure-Mode Progression (`AGENTS.md`):**
-  1. Commit this spec and [ADR 0002](../decisions/0002-late-payment-expiry-policy.md) on `feat/slice-6-expiry-late-payment`.
-  2. Add Flyway `V5` partial index migration (`reservations`), sync [DATA_MODEL.md](../DATA_MODEL.md), add controllable `MutableClock` test infrastructure, and implement the `@Scheduled` expiry sweeper (`ReservationExpiredEvent` → `Ordering` cancels order) + basic on-touch `now < expiresAt` guard (while keeping Slice 5's `Order → Reservation → Stock` webhook lock order and no auto-refund yet). Happy-path expiry sweep and deterministic `Clock` tests pass.
+  1. Commit this spec and [ADR 0002](../../../decisions/0002-late-payment-expiry-policy.md) on `feat/slice-6-expiry-late-payment`.
+  2. Add Flyway `V5` partial index migration (`reservations`), sync [DATA_MODEL.md](../../../DATA_MODEL.md), add controllable `MutableClock` test infrastructure, and implement the `@Scheduled` expiry sweeper (`ReservationExpiredEvent` → `Ordering` cancels order) + basic on-touch `now < expiresAt` guard (while keeping Slice 5's `Order → Reservation → Stock` webhook lock order and no auto-refund yet). Happy-path expiry sweep and deterministic `Clock` tests pass.
   3. Commit **failing** Testcontainers PostgreSQL proof tests (`ExpiryLatePaymentRaceIntegrationTest`) demonstrating that:
      - Late `PaymentSucceeded` after expiry fails to issue an automatic refund (or errors out on expired reservations).
      - Concurrent expiry sweeps racing against `PaymentSucceeded` webhooks for the same expiring reservations trigger AB-BA lock deadlocks (`40P01`) or inconsistent outcomes when lock order diverges (`Order → Reservation` vs. `Reservation → Order`).
   4. Apply the hardened fix (user's 20% ownership): unify lock acquisition to strict **`Reservation → Stock → Order`** order, handle all commit outcomes cleanly without rolling back the webhook transaction, and trigger `PaymentsFacade.refundPayment(...)` via `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` on `LatePaymentDetectedEvent`, turning all tests green.
-  5. Close out Slice 6: add [EVENTS.md](../EVENTS.md) Event Catalog, optionally inspect Spring Modulith `Documenter` output, mark this spec `Implemented`, link it from [ROADMAP.md](../ROADMAP.md), and prepare tag `v1.0`.
+  5. Close out Slice 6: add [EVENTS.md](../../../EVENTS.md) Event Catalog, optionally inspect Spring Modulith `Documenter` output, mark this spec `Implemented`, link it from [ROADMAP.md](../ROADMAP.md), and prepare tag `v1.0`.
 - **Out of Scope:**
   - Transactional Outbox / async broker retry for failed refund calls → **`v2`** (`v1` logs an `ERROR` with `orderId`, `pspEventId`, and `amountCents` if `refundPayment` throws after commit).
   - Multi-SKU expiry and multi-row stock lock sorting → **`v2`**.
@@ -107,7 +107,7 @@ Reservation (FOR UPDATE)  →  Stock (FOR UPDATE)  →  Order (FOR UPDATE)
   - Module dependency stays strictly acyclic (`ordering → payments`, verified by `ModularityTest`).
 
 ### 2.5 Deterministic Time in Tests (`MutableClock`, **Lens 5A**)
-- Add `MutableClock extends Clock` (backed by `AtomicReference<Instant>`, truncated to microsecond precision to match PostgreSQL `TIMESTAMPTZ` and [ClockConfig.java](../../src/main/java/com/sylmel/shared/ClockConfig.java)) registered as a `@Primary` bean via `@TestConfiguration` for time-sensitive integration tests.
+- Add `MutableClock extends Clock` (backed by `AtomicReference<Instant>`, truncated to microsecond precision to match PostgreSQL `TIMESTAMPTZ` and [ClockConfig.java](../../../../src/main/java/com/sylmel/shared/ClockConfig.java)) registered as a `@Primary` bean via `@TestConfiguration` for time-sensitive integration tests.
 - Tests advance time deterministically (`mutableClock.advance(Duration.ofMinutes(15))`) with zero `Thread.sleep()`, and reset the clock in `@BeforeEach` / `@AfterEach`.
 
 ---
@@ -164,12 +164,3 @@ Reservation (FOR UPDATE)  →  Stock (FOR UPDATE)  →  Order (FOR UPDATE)
 
 ---
 
-## 5. Engineering Ownership Split (80/20)
-
-- **AI (80%):**
-  - Draft this spec (`docs/specs/slice-6-expiry-late-payment.md`), [ADR 0002](../decisions/0002-late-payment-expiry-policy.md), [EVENTS.md](../EVENTS.md), and sync [DATA_MODEL.md](../DATA_MODEL.md).
-  - Scaffold boilerplate: `MutableClock` + `@TestConfiguration`, `ReservationExpiredEvent`, `CommitOutcome` / `CommitReservationResult`, `RefundResult`, `LatePaymentDetectedEvent`, `StubPaymentGateway` refund recording, `application.yml` sweeper properties, and Testcontainers proof tests (Scenarios 1–6).
-- **User (20%):**
-  - Write/review Flyway `V5__add_active_reservations_expiry_index.sql`.
-  - Implement core domain transitions & queries: `Reservation.expire(Instant now)`, `ReservationRepository` `FOR UPDATE SKIP LOCKED` query, and `OrderRepository.findByReservationIdForUpdate(...)`.
-  - Implement the core `@Transactional` boundaries & lock ordering: `InventoryService.expireStaleReservations()` + on-touch guard in `commitReservation(...)`, `OrderPaymentEventListener` (`Reservation → Stock → Order` lock order + `LatePaymentDetectedEvent` publication), `OrderReservationEventListener` (`ReservationExpiredEvent`), and `LatePaymentRefundListener` (`@TransactionalEventListener(phase = AFTER_COMMIT)`).

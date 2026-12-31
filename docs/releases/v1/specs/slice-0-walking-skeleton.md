@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Branch:** `feat/slice-0-walking-skeleton`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 0; Technical foundation for `v1`)
-- **Verified by:** [SylmelApplicationTest.java](../../src/test/java/com/sylmel/SylmelApplicationTest.java), [GlobalExceptionHandlerTest.java](../../src/test/java/com/sylmel/shared/GlobalExceptionHandlerTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Verified by:** [SylmelApplicationTest.java](../../../../src/test/java/com/sylmel/SylmelApplicationTest.java), [GlobalExceptionHandlerTest.java](../../../../src/test/java/com/sylmel/shared/GlobalExceptionHandlerTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -81,7 +81,3 @@
 
 ---
 
-## 5. Ownership Split (80/20)
-
-- **AI scaffolds (80%):** `pom.xml`, `compose.yaml`, `README.md`, `SylmelApplication`, `application.yml`, Testcontainers Postgres base test class + Podman wiring, `ClockConfig`, `DomainException` + `GlobalExceptionHandler`, module `package-info.java` markers, and verification tests.
-- **Human reviews & owns (20%):** Approves this spec, verifies `mvn test` passes cleanly in local environment / IntelliJ IDEA, and signs off on `ProblemDetail` error shape and module package layout before Slice 1 domain modeling begins. *(Slice 0 has no domain invariants or SQL constraints yet; hand-written 20% domain/SQL work starts in Slice 1.)*

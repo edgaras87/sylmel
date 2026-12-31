@@ -35,9 +35,9 @@ Every project doc owns **one** clear responsibility so nothing is maintained in 
 | **Living truth** | `docs/OVERVIEW.md` | Strategic domain map: business story, Big-Picture Event Storming, Bounded Contexts, Context Map, Ubiquitous Language, release split (`v1`/`v2`/`v3`) | New release or new bounded context |
 | **Living truth** | `docs/DATA_MODEL.md` | Persistence & concurrency truth: table ownership, ER diagram, cross-module FK policy, **Transaction & Lock Matrix** | Any Flyway migration or lock/tx boundary change |
 | **Living truth** | `docs/EVENTS.md` | Reactive truth: event catalog (producer, consumers, sync-in-tx vs. `AFTER_COMMIT`) and event flow map | Any new or changed domain event/listener |
-| **Execution plan** | `docs/ROADMAP.md` | Active release policies, Design-Level Event Storming, concise tactical links, and the ordered slice tracker (linking to each slice spec) | Start/end of slices & releases |
+| **Execution plan** | `docs/releases/v<N>/ROADMAP.md` | Active release policies, Design-Level Event Storming, concise tactical links, and the ordered slice tracker (linking to each slice spec) | Start/end of slices & releases |
 | **Point-in-time** | `docs/decisions/NNNN-*.md` | Write-once ADRs capturing major trade-offs we shouldn't re-litigate (e.g., locking strategy, late-payment expiry policy) | Write-once (`Provisional → Accepted → Superseded`) |
-| **Point-in-time** | `docs/specs/slice-N-<slug>.md` | Pre-code RFC/contract for **one** slice: exact API/module contracts, invariants, edge cases, Given/When/Then scenarios, out of scope | Write-once (`Draft → Approved → Implemented`, then frozen) |
+| **Point-in-time** | `docs/releases/v<N>/specs/slice-N-<slug>.md` | Pre-code RFC/contract for **one** slice: exact API/module contracts, invariants, edge cases, Given/When/Then scenarios, out of scope | Write-once (`Draft → Approved → Implemented`, then frozen) |
 
 **Rule of thumb:** A slice spec never repeats global policies from `ROADMAP.md` or tech stack from `README.md`—it references them and nails down only the contracts and test scenarios for that slice.
 
@@ -46,7 +46,7 @@ Every project doc owns **one** clear responsibility so nothing is maintained in 
 ## 4. Per-Slice SDD Lifecycle & Graduation Rule
 
 1. **Cut the slice branch** (e.g., `feat/slice-N-<slug>`).
-2. **Draft & approve the 1-page spec** at `docs/specs/slice-N-<slug>.md` (`Status: Draft → Approved`), and agree on the 80/20 ownership split in the chat mini-contract (keep workflow splits out of public specs).
+2. **Draft & approve the 1-page spec** at `docs/releases/v<N>/specs/slice-N-<slug>.md` (`Status: Draft → Approved`), and agree on the 80/20 ownership split in the chat mini-contract (keep workflow splits out of public specs).
 3. **Commit the approved spec** first on the slice branch (`docs: add slice N <slug> specification`).
 4. **Implement & prove against the spec:**
    - Follow the agreed 80/20 ownership split.
@@ -57,13 +57,13 @@ Every project doc owns **one** clear responsibility so nothing is maintained in 
    - New/changed domain events or listeners → `docs/EVENTS.md`
    - Major architectural trade-offs → `docs/decisions/NNNN-<slug>.md` (ADR)
    - Executable behavior & edge cases → automated tests (`src/test/...`)
-   - Slice completion & link → `docs/ROADMAP.md`
+   - Slice completion & link → `docs/releases/v<N>/ROADMAP.md`
    - Stamp the spec `Status: Implemented`, link the verifying test classes, and **freeze it** (treat completed specs as immutable history, not living docs).
    - Merge the slice branch into `main` via PR once CI is green.
 
 ---
 
-## 5. Slice Spec Template (`docs/specs/slice-N-<slug>.md`)
+## 5. Slice Spec Template (`docs/releases/v<N>/specs/slice-N-<slug>.md`)
 
 Keep each slice spec crisp (~60–90 lines; agree on the 80/20 ownership split in chat rather than committing it into the spec):
 
@@ -72,7 +72,7 @@ Keep each slice spec crisp (~60–90 lines; agree on the 80/20 ownership split i
 
 - **Status:** Draft | Approved | Implemented
 - **Branch:** `feat/slice-N-<slug>`
-- **Roadmap ref:** `docs/ROADMAP.md` (Slice N; Hotspots: ...)
+- **Roadmap ref:** `docs/releases/v<N>/ROADMAP.md` (Slice N; Hotspots: ...)
 - **Verified by:** *(add test class links when Implemented)*
 
 ## 1. Goal & Scope
