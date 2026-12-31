@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Branch:** `feat/slice-5-payment-webhooks-dedup`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 5; Hotspots **H7** Webhook Idempotency & **H9** Payment Failure Release, **Lens 1 & 4B**)
-- **Verified by:** [PaymentWebhookIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookIntegrationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [PaymentWebhookConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/payments/PaymentWebhookConstraintsIntegrationTest.java), [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Verified by:** [PaymentWebhookIntegrationTest.java](../../../../src/test/java/com/sylmel/payments/PaymentWebhookIntegrationTest.java), [PaymentWebhookDedupIntegrationTest.java](../../../../src/test/java/com/sylmel/payments/PaymentWebhookDedupIntegrationTest.java), [PaymentWebhookConstraintsIntegrationTest.java](../../../../src/test/java/com/sylmel/payments/PaymentWebhookConstraintsIntegrationTest.java), [StockTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/StockTest.java), [ReservationTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/ReservationTest.java), [OrderTest.java](../../../../src/test/java/com/sylmel/ordering/internal/domain/OrderTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -14,10 +14,10 @@
   1. Commit this spec on `feat/slice-5-payment-webhooks-dedup`.
   2. Implement the **naive** webhook endpoint (`POST /api/v1/webhooks/payments` without a dedup table or row locks on `Order`), `Inventory.commitReservation`, `Order.confirm`, and Spring Domain Event wiring — happy-path `PaymentSucceeded` / `PaymentFailed` pass.
   3. Commit **failing** Testcontainers PostgreSQL proof tests demonstrating that sequential duplicate webhooks and concurrent same-`pspEventId` bursts break naive handling (errors / state-transition failures or duplicate processing).
-  4. Add Flyway `V4` migration (`payment_webhook_events` with `UNIQUE (psp_event_id)`), sync [DATA_MODEL.md](../DATA_MODEL.md), add DB constraint tests, and implement PostgreSQL `ON CONFLICT DO NOTHING` dedup + `Order`/`Reservation` row locking + terminal-state no-op (user's 20% ownership), turning all proof tests green.
+  4. Add Flyway `V4` migration (`payment_webhook_events` with `UNIQUE (psp_event_id)`), sync [DATA_MODEL.md](../../../DATA_MODEL.md), add DB constraint tests, and implement PostgreSQL `ON CONFLICT DO NOTHING` dedup + `Order`/`Reservation` row locking + terminal-state no-op (user's 20% ownership), turning all proof tests green.
   5. Mark this spec `Implemented` and link it from [ROADMAP.md](../ROADMAP.md).
 - **Out of Scope:**
-  - Timed 15-minute reservation expiry sweep (**H6**) and late `PaymentSucceeded` after expiry triggering Option A auto-refund (**H8**) → **Slice 6**.
+  - Timed 15-minute reservation expiry sweep (**H6**) and late `PaymentSucceeded` after expiry triggering automatic refund (**H8**) → **Slice 6**.
   - Cryptographic PSP HMAC signature verification (e.g., Stripe `t=...,v1=...` with replay timestamp window) → **`v2`** (`v1` uses a simple shared secret header `X-Webhook-Secret`).
   - Multi-app shared PSP account ignoring unknown `orderId`s with `200 OK` → **`v2+`** (`v1` returns `404 Not Found` so bad/lost order references fail loudly).
   - Async message broker / Transactional Outbox for cross-service event delivery → **`v2`** (`v1` uses synchronous Spring `@EventListener` in one local ACID transaction).
@@ -158,13 +158,3 @@ CREATE TABLE payment_webhook_events (
 
 ---
 
-## 5. Engineering Ownership Split (80/20)
-
-- **AI (80%):**
-  - Draft this spec (`docs/specs/slice-5-payment-webhooks-dedup.md`) and sync [docs/DATA_MODEL.md](../DATA_MODEL.md).
-  - Scaffold boilerplate: `PaymentWebhookController`, `PaymentWebhookRequest`/`PaymentWebhookResponse`/`PaymentWebhookOutcome`, `PaymentSucceededEvent`/`PaymentFailedEvent`, `application.yml` webhook secret property, and repository interfaces.
-  - Write DB constraint tests (`V4`) and Testcontainers PostgreSQL proof tests (Scenarios 1–8).
-- **User (20%):**
-  - Write/review Flyway `V4__create_payment_webhook_events.sql` (`UNIQUE`, `CHECK`, `NOT NULL`).
-  - Implement core domain transitions: `Stock.commit(...)`, `Reservation.commit(...)`, `Order.confirm(...)`.
-  - Implement the core `@Transactional` boundaries & locking/dedup logic: `InventoryService.commitReservation(...)` / `releaseReservation(...)` row locking, `PaymentWebhookService` secret verification + `ON CONFLICT DO NOTHING` dedup + event publication, and `OrderPaymentEventListener` row locking + terminal-state guard.

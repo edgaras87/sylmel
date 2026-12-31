@@ -3,7 +3,7 @@
 - **Status:** Implemented
 - **Branch:** `feat/slice-2-checkout-psp-stub`
 - **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 2; Hotspots **H1** Sale Gate, **H4** Per-Order Quantity Cap, **2A** Checkout Tx Split & PSP Compensation)
-- **Verified by:** [StockTest.java](../../src/test/java/com/sylmel/inventory/internal/StockTest.java), [ReservationTest.java](../../src/test/java/com/sylmel/inventory/internal/ReservationTest.java), [InventoryReservationIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ReservationConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/inventory/ReservationConstraintsIntegrationTest.java), [PaymentsServiceTest.java](../../src/test/java/com/sylmel/payments/internal/PaymentsServiceTest.java), [OrderTest.java](../../src/test/java/com/sylmel/ordering/internal/OrderTest.java), [OrderConstraintsIntegrationTest.java](../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [CheckoutIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Verified by:** [StockTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/StockTest.java), [ReservationTest.java](../../../../src/test/java/com/sylmel/inventory/internal/domain/ReservationTest.java), [InventoryReservationIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ReservationConstraintsIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/ReservationConstraintsIntegrationTest.java), [PaymentsServiceTest.java](../../../../src/test/java/com/sylmel/payments/internal/application/PaymentsServiceTest.java), [OrderTest.java](../../../../src/test/java/com/sylmel/ordering/internal/domain/OrderTest.java), [OrderConstraintsIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/OrderConstraintsIntegrationTest.java), [CheckoutIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/CheckoutIntegrationTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -180,11 +180,3 @@
 
 ---
 
-## 5. Ownership Split (80/20)
-
-- **AI scaffolds (80%):** Public DTO `record`s & enums (`ReservationStatus`, `ReservationView`, `PaymentSession`, `OrderStatus`), `PaymentsFacade` / `PaymentGateway` / `StubPaymentGateway` / `PaymentsService`, Spring Data JPA repository interfaces, REST `OrderController` & request/response DTOs, and unit + Testcontainers integration test suites.
-- **Human writes by hand (20%):**
-  1. Flyway migration `src/main/resources/db/migration/V2__create_reservations_and_orders.sql` (DDL + intra-module FK + `CHECK`/`UNIQUE` constraints).
-  2. `Stock.reserve(...)` / `Stock.release(...)` 4-bucket mutations and `Reservation` entity state transitions (`ACTIVE → RELEASED`).
-  3. `Order` entity invariants (`1 <= quantity <= 6`, `totalCents = unitPriceCents * quantity`, `AWAITING_PAYMENT → CANCELLED`).
-  4. `OrderPlacementTx` & `CheckoutService` (`2A` transaction boundary split: Tx 1 commit → external PSP call → Tx 2 attach session or compensation Tx).

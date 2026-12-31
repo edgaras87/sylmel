@@ -2,8 +2,8 @@
 
 - **Status:** Implemented
 - **Branch:** `feat/slice-3-oversell-concurrency-fix`
-- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 3; Hotspot **H3** Oversell Lock, **Lens 2B**, [ADR 0001](../decisions/0001-stock-concurrency-locking.md))
-- **Verified by:** [InventoryConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryConcurrencyIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [InventoryReservationIntegrationTest.java](../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ModularityTest.java](../../src/test/java/com/sylmel/ModularityTest.java)
+- **Roadmap ref:** [ROADMAP.md](../ROADMAP.md) (Slice 3; Hotspot **H3** Oversell Lock, **Lens 2B**, [ADR 0001](../../../decisions/0001-stock-concurrency-locking.md))
+- **Verified by:** [InventoryConcurrencyIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/InventoryConcurrencyIntegrationTest.java), [CheckoutConcurrencyIntegrationTest.java](../../../../src/test/java/com/sylmel/ordering/CheckoutConcurrencyIntegrationTest.java), [InventoryReservationIntegrationTest.java](../../../../src/test/java/com/sylmel/inventory/InventoryReservationIntegrationTest.java), [ModularityTest.java](../../../../src/test/java/com/sylmel/ModularityTest.java)
 
 ---
 
@@ -79,12 +79,3 @@
 
 ---
 
-## 5. Engineering Ownership Split (80/20)
-
-- **AI (80%):**
-  - Draft this spec (`docs/specs/slice-3-oversell-concurrency.md`).
-  - Write the Testcontainers PostgreSQL concurrency proof tests (`ExecutorService` + `CountDownLatch` harness for Scenarios 1–4).
-  - Draft **ADR 0001** (`docs/decisions/0001-stock-concurrency-locking.md`) for user review/refinement.
-- **User (20%):**
-  - Add the `@Lock(LockModeType.PESSIMISTIC_WRITE)` query in [StockRepository.java](../../src/main/java/com/sylmel/inventory/internal/StockRepository.java).
-  - Wire `findBySkuForUpdate(...)` into `reserveStock(...)` and `releaseReservation(...)` in [InventoryService.java](../../src/main/java/com/sylmel/inventory/internal/InventoryService.java) with a 1-line "why" / ADR pointer comment.
