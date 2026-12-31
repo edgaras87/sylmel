@@ -26,8 +26,8 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 
 | ADR | Status | Summary |
 | :--- | :--- | :--- |
-| [0001: Stock Concurrency Locking](../docs/decisions/0001-stock-concurrency-locking.md) | Provisional | PostgreSQL `SELECT ... FOR UPDATE` (`PESSIMISTIC_WRITE`) for hot-row stock mutations over `synchronized`, `@Version`, and atomic `UPDATE` |
-| [0002: Late-Payment vs. Expiry Policy](../docs/decisions/0002-late-payment-expiry-policy.md) | Provisional | Strict terminal expiry + `AFTER_COMMIT` auto-refund + global `Reservation → Stock → Order` lock order |
+| [0001: Stock Concurrency Locking](../docs/decisions/0001-stock-concurrency-locking.md) | Accepted | PostgreSQL `SELECT ... FOR UPDATE` (`PESSIMISTIC_WRITE`) for hot-row stock mutations over `synchronized`, `@Version`, and atomic `UPDATE` |
+| [0002: Late-Payment vs. Expiry Policy](../docs/decisions/0002-late-payment-expiry-policy.md) | Accepted | Strict terminal expiry + `AFTER_COMMIT` auto-refund + global `Reservation → Stock → Order` lock order |
 
 ### Tooling ADRs (`.agents/decisions/`)
 
