@@ -8,7 +8,7 @@
 
 ## Strategic DDD Map & Release Split
 
-Sylmel will be built as a **Modular Monolith evolved in layered releases** (`v1` core flow → later releases adding new bounded contexts and infrastructure only when justified).
+Sylmel is built as a **Modular Monolith evolved in layered releases** (`v1` core flow → later releases adding new bounded contexts and infrastructure only when justified).
 
 > **Scope boundary:** Raw bulk honey intake, lab testing, and physical bottling happen offline (explicit non-goal). Sylmel's software begins once finished, countable SKUs (500g jars in `v1`) are ready to stock.
 
@@ -73,7 +73,7 @@ flowchart TB
 
 | Bounded Context | Subdomain Type | Owns |
 | :--- | :--- | :--- |
-| **Inventory** | **Core** | Finite stock counts per `sku` (`availableQuantity` / `reservedQuantity`), timed stock reservations, concurrency safety, expiry & release. |
+| **Inventory** | **Core** | Finite 4-bucket stock counts per `sku` (`total`, `available`, `reserved`, `sold`), timed stock reservations, concurrency safety, expiry & release. |
 | **Ordering** | **Core** | Order lifecycle, checkout orchestration, EUR totals, per-order cap, checkout idempotency, late-payment & cancellation rules. |
 | **Catalog & Sales** | **Supporting** | Harvest batch metadata (origin, season, SKU, EUR price) and batch sale schedule / open-closed status. |
 | **Fulfillment** | **Supporting** | Packing, EU carrier handoff, tracking numbers, delivery confirmation, and transit-damage claims. |
@@ -85,22 +85,23 @@ flowchart TB
 *Legend: 🟦 Core · 🟩 Supporting · ⬜ Generic · 🩷 External System*
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 75}}}%%
+%%{init: {'flowchart': {'nodeSpacing': 40, 'rankSpacing': 55}}}%%
 flowchart LR
     CAT["Catalog & Sales\n(Supporting)"]:::supporting
     INV["Inventory\n(Core)"]:::core
     ORD["Ordering\n(Core)"]:::core
     PAY["Payments\n(Generic / ACL)"]:::generic
-    FUL["Fulfillment\n(Supporting)"]:::supporting
-    NOTIF["Notifications\n(Generic)"]:::generic
-
     PSP["Stripe / Mollie"]:::external
+    FUL["Fulfillment\n(Supporting)"]:::supporting
     CAR["DHL / DPD"]:::external
+    NOTIF["Notifications\n(Generic)"]:::generic
     MAIL["Email Provider"]:::external
 
-    CAT -->|"Sale status & SKU price\n(Upstream → Downstream)"| ORD
-    ORD -->|"Reserve / Commit / Release\n(Customer–Supplier)"| INV
+    CAT -->|"Initialize / read stock"| INV
+    CAT -->|"Sale status & price"| ORD
+    ORD -->|"Reserve / Commit / Release"| INV
     INV -.->|"ReservationExpired"| ORD
+
     ORD -->|"Initiate payment / Refund"| PAY
     PAY -.->|"PaymentSucceeded / Failed"| ORD
     PAY <-->|"ACL"| PSP
@@ -127,7 +128,7 @@ flowchart LR
 
 | Term | Context | Meaning | Code / DB Naming | Avoid saying |
 | :--- | :--- | :--- | :--- | :--- |
-| **Harvest Batch** | Catalog & Sales | One seasonal, single-origin raw honey harvest from a micro-apiary (e.g., *2026 Black Forest Fir Honeydew*). | `HarvestBatch` | Product, Lot |
+| **Harvest Batch** | Catalog & Sales | One seasonal, single-origin raw honey harvest from a micro-apiary (e.g., *2026 Black Forest Fir Honeydew*). | `BatchSale` *(separate `HarvestBatch` in `v2+`)* | Product, Lot |
 | **SKU** | Catalog / Inventory | One specific packaged sellable unit of a Harvest Batch (e.g., `BF-2026-500G` = one 500g jar; supports other formats later). | `sku` | Item, Unit |
 | **Batch Sale** | Catalog & Sales | Public sale window for a finite Harvest Batch (`SCHEDULED` → `OPEN` → `CLOSED`). | `BatchSale` | Drop, Campaign |
 | **Available Stock** | Inventory | Sellable units of a `SKU` currently free to reserve (distinct from reserved units). | `availableQuantity` on `Stock` | Count, Stock *(ambiguous)* |
@@ -141,6 +142,8 @@ flowchart LR
 
 | Release | Goal & Contexts | Hotspots Addressed | Infrastructure |
 | :--- | :--- | :--- | :--- |
-| **`v1` — Core Batch Sale & Oversell Safety** | Single flagship 500g SKU, direct checkout (`quantity >= 1`).<br>• **`Inventory`** *(Core — full)*<br>• **`Ordering`** *(Core — full)*<br>• **`Catalog & Sales`** *(minimal: SKU metadata + manual open/close)*<br>• **`Payments`** *(thin stubbed PSP ACL + real idempotent webhook endpoint)* | **H1, H3, H4, H5, H6, H7, H8, H9**<br>*(Oversell spikes, per-order cap, double-click idempotency, reservation expiry, duplicate & late webhooks)* | Spring Boot + PostgreSQL only (in-process domain events, no broker, no auth). |
+| **`v1` — Core Batch Sale & Oversell Safety** *(Implemented)* | Single flagship 500g SKU, direct checkout (`quantity >= 1`).<br>• **`Inventory`** *(Core — full)*<br>• **`Ordering`** *(Core — full)*<br>• **`Catalog & Sales`** *(minimal: SKU metadata + manual open/close)*<br>• **`Payments`** *(thin stubbed PSP ACL + real idempotent webhook endpoint)* | **H1, H3, H4, H5, H6, H7, H8, H9**<br>*(Oversell spikes, per-order cap, double-click idempotency, reservation expiry, duplicate & late webhooks)* | Spring Boot + PostgreSQL only (in-process domain events, no broker, no auth). |
 | **`v2` — Multi-SKU, Fulfillment & Reliable Eventing** | Multiple seasonal harvests, extra formats/jar sizes (discrete SKUs), multi-SKU checkout (deadlock-free multi-row locking), scheduled batch sales.<br>• Add **`Fulfillment`** & **`Notifications`** contexts. | **H10, H11, H12**<br>*(Shipping fee policy, pre-ship cancel/restock, transit-damage refund)* + multi-SKU deadlock safety | Layer in **Transactional Outbox** + async worker/broker + sandbox PSP/carrier adapters. |
 | **`v3` — Accounts, Ops & Observability** | Customer accounts & operator auth (per-customer limits across orders), waitlists, stock adjustments, post-delivery review prompts. | **H2** *(stock adjustments)* + cross-order hoarding | Auth/RBAC + metrics, tracing, dashboards. |
+
+*See [ROADMAP.md](releases/v1/ROADMAP.md), [DATA_MODEL.md](DATA_MODEL.md), and [EVENTS.md](EVENTS.md) for the implemented `v1` details.*
