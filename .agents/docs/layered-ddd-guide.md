@@ -22,7 +22,7 @@ Keep whole-system strategy separate from current-release execution:
 | Level | Lives in | Scope |
 | :--- | :--- | :--- |
 | **Strategic Framing** | `docs/OVERVIEW.md` (+ `docs/decisions/`) | Whole business: Ubiquitous Language, Subdomains (Core / Supporting / Generic), Bounded Contexts, Context Map, and high-level release placement (`v1` / `v2` / `v3`). |
-| **Version Execution** | `docs/ROADMAP.md` | **Active release only:** Tactical DDD (Aggregates, invariants, domain events), vertical slices, and failure-mode proof tests. Future versions stay as brief 2–3 line placeholders ("marks"). |
+| **Version Execution** | `docs/releases/v<N>/ROADMAP.md` | **Active release only:** Tactical DDD (Aggregates, invariants, domain events), vertical slices, and failure-mode proof tests. Future versions stay as brief 2–3 line placeholders ("marks"). |
 
 ### Releases vs. Vertical Slices
 
@@ -71,7 +71,7 @@ If a check-in reveals a boundary or term was wrong, update `docs/OVERVIEW.md` an
 Keep strategic exploration lightweight and save tactical detail for the active release:
 
 - **Big-Picture Event Storming (Strategic → `docs/OVERVIEW.md`):** Whole business, zoom-out view. Use only **Events**, **Actors**, **External Systems**, and **Hotspots (🔥)** to discover Subdomains, Bounded Contexts, and the release split. Skip Commands, Aggregates, and Policies here.
-- **Design-Level Event Storming (Tactical → `docs/ROADMAP.md`):** Active release (`vN`) core flows only. Add **Commands**, **Aggregates**, **Policies**, and **Read Models**—these map directly into classes, methods, transactions, and tests.
+- **Design-Level Event Storming (Tactical → `docs/releases/v<N>/ROADMAP.md`):** Active release (`vN`) core flows only. Add **Commands**, **Aggregates**, **Policies**, and **Read Models**—these map directly into classes, methods, transactions, and tests.
 
 ### Sticky-Note Grammar
 

@@ -45,7 +45,7 @@ Pointer-only overview of all active rules, enforcement hooks, skills, guides, an
 | [antigravity.md](docs/antigravity.md) | Antigravity CLI (`agy`) cheat sheet, slash commands, IDEA vs. terminal notes |
 | [layered-ddd-guide.md](docs/layered-ddd-guide.md) | Iterative DDD & layered complexity workflow: Strategic Map, shippable releases, and post-release reframing (`v1`, evolving) |
 | [pr-and-ci-guide.md](docs/pr-and-ci-guide.md) | Personal cheat sheet for GitHub PR + Actions CI loop, safe pre-push commit refinement, red→green proof-test commits, and CodeRabbit triage |
-| [preparation-roadmap.md](docs/preparation-roadmap.md) | Pre-execution checklist for this project (harness prep + framing handoff to `docs/ROADMAP.md`) |
+| [preparation-roadmap.md](docs/preparation-roadmap.md) | Pre-execution checklist for this project (harness prep + framing handoff to `docs/releases/v1/ROADMAP.md`) |
 | [rules-and-decisions-guide.md](docs/rules-and-decisions-guide.md) | How to organize rules, write ADRs, and avoid documentation drift |
 | [spec-driven-development-guide.md](docs/spec-driven-development-guide.md) | Lightweight per-slice SDD guide, living-vs-historical doc responsibilities split, slice graduation rule, and spec template |
 | [spring-boot-backend-portfolio-playbook.md](docs/spring-boot-backend-portfolio-playbook.md) | Portfolio backend lens: failure modes, 80/20 AI ownership, invariant derivation, and repo packaging |
