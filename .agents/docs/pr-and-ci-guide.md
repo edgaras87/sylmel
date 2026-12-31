@@ -45,9 +45,9 @@ Use this **only on an unpushed, local-only branch** when iterative edits produce
 
 ### 5-Step Safety Playbook (Backup → Soft-Reset → Regroup → Prove → Cleanup)
 
-**Precondition:** Ensure your working tree is clean (`git status --porcelain` is empty — commit or stash any uncommitted edits first, since `backup/<branch-slug>` only records committed state).
+**Precondition:** Ensure your working tree is clean (`git status --porcelain` is empty — commit or stash any uncommitted edits first, since `backup/<branch-slug>` only records committed state). If you want to incorporate newer commits from `main`, **rebase onto `main` first** (before creating the comparison backup below, so `backup/<branch-slug>` matches the rebased tree).
 
-1. **Create a safety backup branch** at your current tip:
+1. **Create a safety backup branch** at your current (post-rebase) tip:
    ```bash
    git branch backup/<branch-slug>
    ```
@@ -56,7 +56,6 @@ Use this **only on an unpushed, local-only branch** when iterative edits produce
    git reset --soft "$(git merge-base main HEAD)"
    git reset HEAD
    ```
-   *(Alternatively, rebase onto `main` first so `main` is an ancestor of `HEAD`.)*
 3. **Re-stage and commit cleanly by logical scope** (keeping `ci:`, product `feat:`/`fix:`/`docs:`, and `docs(agents):` separate):
    ```bash
    git add <files-for-commit-1> && git commit -m "<type>(<scope>): <subject>"
