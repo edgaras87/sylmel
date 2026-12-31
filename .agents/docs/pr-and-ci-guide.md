@@ -12,7 +12,7 @@
    git pull
    git checkout -b feat/<slug>
    ```
-2. **Work and commit incrementally** on the branch (keeping each layer green locally with `mvn test`).
+2. **Work and commit incrementally** on the branch (keeping each layer green locally with `mvn test`). *(If iterative edits got noisy, optionally run [§2 Safe Pre-Push Commit Refinement](#2-safe-pre-push-commit-refinement-optional) before pushing.)*
 3. **Push the branch to GitHub:**
    ```bash
    git push -u origin feat/<slug>
@@ -35,7 +35,43 @@
 
 ---
 
-## 2. How CI Interacts with Failing Proof-Test Commits
+## 2. Safe Pre-Push Commit Refinement (Optional)
+
+Use this **only on an unpushed, local-only branch** when iterative edits produced noisy back-to-back commits on the same files (e.g., polishing docs 3 times).
+
+**When NOT to use it:**
+- **Never** rewrite commits already pushed to a shared branch.
+- **Never** squash intentional failure-mode progressions (`naive → failing proof test (red) → fix (green)`).
+
+### 5-Step Safety Playbook (Backup → Soft-Reset → Regroup → Prove → Cleanup)
+
+1. **Create a safety backup branch** at your current tip:
+   ```bash
+   git branch backup/<branch-slug>
+   ```
+2. **Soft-reset to `main`** (keeps all working-tree changes intact, just unstaged):
+   ```bash
+   git reset --soft main
+   git reset HEAD
+   ```
+3. **Re-stage and commit cleanly by logical scope** (keeping `ci:`, product `feat:`/`fix:`/`docs:`, and `docs(agents):` separate):
+   ```bash
+   git add <files-for-commit-1> && git commit -m "<type>(<scope>): <subject>"
+   # repeat per logical commit
+   ```
+4. **Prove byte-for-byte identity against the backup** (must output **0 lines**):
+   ```bash
+   git diff backup/<branch-slug>..HEAD
+   ```
+5. **Delete the temporary backup branch** once verified:
+   ```bash
+   git branch -D backup/<branch-slug>
+   ```
+   *(If anything went wrong at step 3–4, restore instantly with `git reset --hard backup/<branch-slug>`.)*
+
+---
+
+## 3. How CI Interacts with Failing Proof-Test Commits
 
 For concurrency, idempotency, or state-machine slices, we deliberately preserve the progression:
 `naive code → failing proof test (red) → fix turning test green`.
@@ -50,7 +86,7 @@ For concurrency, idempotency, or state-machine slices, we deliberately preserve 
 
 ---
 
-## 3. GitHub Actions CI vs. CodeRabbit (Two Different Jobs)
+## 4. GitHub Actions CI vs. CodeRabbit (Two Different Jobs)
 
 | Tool | Role on a PR | Type |
 | :--- | :--- | :--- |
@@ -66,14 +102,14 @@ For concurrency, idempotency, or state-machine slices, we deliberately preserve 
 
 ---
 
-## 4. What to Skip (Avoid Over-Engineering)
+## 5. What to Skip (Avoid Over-Engineering)
 
 - **Skip CD (auto-deploy to cloud)** for headless backend portfolio milestones (`v1`)—maintenance drag with little extra interview signal.
 - **Skip complex multi-stage pipelines**—one clean `.github/workflows/ci.yml` (Java 21 + Maven cache + `mvn test` on `push` to `main` and `pull_request`) gives 95% of the value.
 
 ---
 
-## 5. Related Ecosystem Tools (At a Glance)
+## 6. Related Ecosystem Tools (At a Glance)
 
 - **High-signal, low-effort (optional in `v2`):**
   - **GitHub Branch Protection** *(repo settings)* — requires CI green before merging PRs and blocks direct pushes to `main`.
