@@ -174,7 +174,8 @@ class CheckoutIdempotencyIntegrationTest {
         Set<String> observedReservationIds = ConcurrentHashMap.newKeySet();
         Queue<String> unexpectedResponses = new ConcurrentLinkedQueue<>();
 
-        try (ExecutorService pool = Executors.newFixedThreadPool(threadCount)) {
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+        try {
             for (int i = 0; i < threadCount; i++) {
                 pool.submit(() -> {
                     ready.countDown();
@@ -205,6 +206,9 @@ class CheckoutIdempotencyIntegrationTest {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.shutdownNow();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
         }
 
         assertThat(unexpectedResponses).isEmpty();
@@ -236,7 +240,8 @@ class CheckoutIdempotencyIntegrationTest {
         Set<String> observedReservationIds = ConcurrentHashMap.newKeySet();
         Queue<String> unexpectedResponses = new ConcurrentLinkedQueue<>();
 
-        try (ExecutorService pool = Executors.newFixedThreadPool(threadCount)) {
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+        try {
             for (int i = 0; i < threadCount; i++) {
                 pool.submit(() -> {
                     ready.countDown();
@@ -267,6 +272,9 @@ class CheckoutIdempotencyIntegrationTest {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.shutdownNow();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
         }
 
         assertThat(unexpectedResponses).isEmpty();

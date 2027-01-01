@@ -97,8 +97,8 @@ class ReservationExpiryIntegrationTest {
 
         assertThat(indexDef)
                 .isNotNull()
-                .contains("expires_at")
-                .contains("ACTIVE");
+                .contains("(expires_at)")
+                .contains("= 'ACTIVE'");
     }
 
     @Test
