@@ -82,3 +82,10 @@ Preserve real engineering ownership over core backend guarantees instead of lett
 - **Private internals under `internal/`:** Keep implementations, entities, repositories, controllers, and module-internal events under `com.sylmel.<module>.internal` (enforced by `ModularityTest`).
 - **Subpackage vocabulary:** Inside `internal/`, use `web/` (controllers + HTTP DTOs), `application/` (services, tx helpers, listeners, schedulers, internal events), `domain/` (JPA entities, repositories, persisted enums), and `gateway/` (external ACL ports/adapters). Always separate `web/` when a module exposes HTTP; small cores (≤ 5 classes) may stay flat in `internal/`. Keep `domain/` free of `web/` imports, and mirror subpackages in `src/test/java` for unit tests.
 - **Visibility inside `internal/`:** Keep classes/methods package-private when used only within the same subpackage; make them `public` when shared across `internal/*` subpackages (`ModularityTest` enforces module boundaries).
+
+## Backend & Testing Guardrails
+
+- **Row locking & post-lock clock:** Lock rows via `SELECT ... FOR UPDATE` on all read-modify-write state transitions (including low-traffic admin endpoints), capture `clock.instant()` *after* lock acquisition, and lock multiple rows in deterministic sorted order (`sku ASC`) to prevent deadlocks.
+- **Deterministic concurrency tests:** Never use `Thread.sleep(...)` to wait for a PostgreSQL row lock—poll `pg_stat_activity` (`wait_event_type = 'Lock'`) in a bounded loop; pair burst integration tests with a focused service unit test whenever a fallback/catch branch depends on thread-scheduling timing.
+- **Fail-fast secrets & test config:** Never keep default secret fallbacks in base `application.yml`—isolate local defaults in `application-local.yml` and test overrides in `src/test/resources/application.properties` (not `application.yml`, which shadows main).
+- **Pre-PR local review:** Run `coderabbit review --committed --base main` (or `--uncommitted`) locally before pushing non-trivial branches.
