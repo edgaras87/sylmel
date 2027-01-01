@@ -31,6 +31,9 @@ public class PaymentWebhookService {
             ApplicationEventPublisher eventPublisher,
             Clock clock,
             @Value("${sylmel.payments.webhook-secret}") String expectedWebhookSecret) {
+        if (expectedWebhookSecret == null || expectedWebhookSecret.isBlank()) {
+            throw new IllegalArgumentException("sylmel.payments.webhook-secret must not be blank");
+        }
         this.webhookEventRepository = webhookEventRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
