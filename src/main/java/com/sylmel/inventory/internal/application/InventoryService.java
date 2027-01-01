@@ -10,7 +10,9 @@ import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
@@ -73,7 +75,6 @@ public class InventoryService implements InventoryFacade {
     @Override
     @Transactional
     public ReservationView reserveStock(String sku, int quantity) {
-        Instant now = clock.instant();
         // Serialize hot-row Stock updates in PostgreSQL via SELECT ... FOR UPDATE (ADR 0001).
         Stock stock = stockRepository
                 .findBySkuForUpdate(sku)
@@ -81,6 +82,7 @@ public class InventoryService implements InventoryFacade {
                         "STOCK_NOT_FOUND",
                         HttpStatus.NOT_FOUND,
                         "Stock not found for SKU: " + sku));
+        Instant now = clock.instant();
 
         stock.reserve(quantity, now);
         stockRepository.save(stock);
@@ -93,7 +95,6 @@ public class InventoryService implements InventoryFacade {
     @Override
     @Transactional
     public CommitReservationResult commitReservation(UUID reservationId) {
-        Instant now = clock.instant();
         // Global lock order: Reservation -> Stock -> Order (ADR 0002) prevents AB-BA deadlocks with expiry sweeps.
         Reservation reservation = reservationRepository
                 .findByIdForUpdate(reservationId)
@@ -101,6 +102,8 @@ public class InventoryService implements InventoryFacade {
                         "RESERVATION_NOT_FOUND",
                         HttpStatus.NOT_FOUND,
                         "Reservation not found: " + reservationId));
+        // Capture decision time after acquiring the row lock so on-touch expiry reflects post-wait time.
+        Instant now = clock.instant();
 
         if (reservation.getStatus() == ReservationStatus.EXPIRED) {
             return new CommitReservationResult(toView(reservation), CommitOutcome.ALREADY_EXPIRED);
@@ -202,13 +205,21 @@ public class InventoryService implements InventoryFacade {
             return 0;
         }
 
+        // Lock distinct stocks in sorted SKU order up front to prevent AB-BA deadlocks across overlapping sweeps (ADR 0001).
+        List<String> sortedSkus = expired.stream()
+                .map(Reservation::getSku)
+                .distinct()
+                .sorted()
+                .toList();
+        Map<String, Stock> lockedStocks = new HashMap<>(sortedSkus.size());
+        for (String sku : sortedSkus) {
+            lockedStocks.put(sku, lockStockOrThrow(sku));
+        }
+
         for (Reservation reservation : expired) {
             reservation.expire(now);
 
-            Stock stock = stockRepository
-                    .findBySkuForUpdate(reservation.getSku())
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Stock missing for existing reservation SKU: " + reservation.getSku()));
+            Stock stock = lockedStocks.get(reservation.getSku());
             stock.release(reservation.getQuantity(), now);
 
             stockRepository.save(stock);
