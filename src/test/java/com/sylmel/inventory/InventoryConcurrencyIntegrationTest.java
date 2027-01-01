@@ -112,7 +112,8 @@ class InventoryConcurrencyIntegrationTest {
         AtomicInteger insufficientStock = new AtomicInteger();
         Queue<Throwable> unexpectedErrors = new ConcurrentLinkedQueue<>();
 
-        try (ExecutorService pool = Executors.newFixedThreadPool(totalThreads)) {
+        ExecutorService pool = Executors.newFixedThreadPool(totalThreads);
+        try {
             for (UUID reservationId : initialReservations) {
                 pool.submit(() -> {
                     ready.countDown();
@@ -152,6 +153,9 @@ class InventoryConcurrencyIntegrationTest {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.shutdownNow();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
         }
 
         assertThat(unexpectedErrors).isEmpty();
@@ -188,7 +192,8 @@ class InventoryConcurrencyIntegrationTest {
         AtomicInteger insufficientStock = new AtomicInteger();
         Queue<Throwable> unexpectedErrors = new ConcurrentLinkedQueue<>();
 
-        try (ExecutorService pool = Executors.newFixedThreadPool(threadCount)) {
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+        try {
             for (int i = 0; i < threadCount; i++) {
                 pool.submit(() -> {
                     ready.countDown();
@@ -213,6 +218,9 @@ class InventoryConcurrencyIntegrationTest {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.shutdownNow();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
         }
 
         return new BurstResult(successes.get(), insufficientStock.get(), List.copyOf(unexpectedErrors));

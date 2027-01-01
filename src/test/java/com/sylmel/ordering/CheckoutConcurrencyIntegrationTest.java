@@ -73,7 +73,8 @@ class CheckoutConcurrencyIntegrationTest {
         AtomicInteger insufficientStockCount = new AtomicInteger();
         Queue<String> unexpectedResponses = new ConcurrentLinkedQueue<>();
 
-        try (ExecutorService pool = Executors.newFixedThreadPool(threadCount)) {
+        ExecutorService pool = Executors.newFixedThreadPool(threadCount);
+        try {
             for (int i = 0; i < threadCount; i++) {
                 pool.submit(() -> {
                     ready.countDown();
@@ -90,8 +91,10 @@ class CheckoutConcurrencyIntegrationTest {
 
                         if (response.getStatusCode() == HttpStatus.CREATED) {
                             JsonNode body = objectMapper.readTree(response.getBody());
+                            JsonNode paymentSessionId = body.path("paymentSessionId");
                             if ("AWAITING_PAYMENT".equals(body.path("status").asText())
-                                    && !body.path("paymentSessionId").asText().isEmpty()) {
+                                    && paymentSessionId.isTextual()
+                                    && !paymentSessionId.asText().isBlank()) {
                                 createdCount.incrementAndGet();
                             } else {
                                 unexpectedResponses.add("201 with invalid body: " + response.getBody());
@@ -118,6 +121,9 @@ class CheckoutConcurrencyIntegrationTest {
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            pool.shutdownNow();
+            pool.awaitTermination(5, TimeUnit.SECONDS);
         }
 
         assertThat(unexpectedResponses).isEmpty();
