@@ -37,4 +37,4 @@ Use **PostgreSQL `SELECT ... FOR UPDATE`** via Spring Data JPA `@Lock(LockModeTy
 - **Tradeoffs:**
   - Uses 2 SQL round-trips per mutation instead of 1 (unlike an atomic conditional `UPDATE`); acceptable for `v1` batch-drop burst sizes (50–100 concurrent threads). If future throughput demands it, `reserveStock` can be swapped to an atomic `UPDATE ... RETURNING` behind `StockRepository` without changing public facades.
   - Relies strictly on `@Transactional` being active on the caller; calling `findBySkuForUpdate` outside a transaction in autocommit mode would release the lock immediately.
-  - When `v2` introduces multi-SKU orders, transactions locking multiple `stocks` rows must acquire locks in a deterministic order (e.g., sorted by `sku ASC`) to prevent deadlocks.
+  - When multiple `stocks` rows are locked in one transaction (already possible in `v1` `expireStaleReservations()` when multiple batch sales exist, and later in `v2` multi-SKU orders), locks are acquired in deterministic sorted `sku ASC` order to prevent AB-BA deadlocks.
