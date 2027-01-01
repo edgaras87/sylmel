@@ -88,9 +88,10 @@ public class OrderPlacementTx {
 
     @Transactional
     public void compensateFailedPaymentInitiation(UUID orderId, UUID reservationId) {
+        // Global lock order: Reservation -> Stock (inside releaseReservation) -> Order (FOR UPDATE).
         inventoryFacade.releaseReservation(reservationId);
         Order order = orderRepository
-                .findById(orderId)
+                .findByIdForUpdate(orderId)
                 .orElseThrow(() -> new IllegalStateException("Order missing during compensation: " + orderId));
         order.cancel(clock.instant());
         orderRepository.save(order);

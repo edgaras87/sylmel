@@ -221,6 +221,68 @@ class CheckoutIdempotencyIntegrationTest {
         assertThat(stubPaymentGateway.getInitiationCount()).isEqualTo(1);
     }
 
+    @Test
+    void simultaneousDoubleClickForLastAvailableUnitReplaysWinningOrderInsteadOfInsufficientStock() throws Exception {
+        createAndOpenSale(SKU, 1850, 1);
+
+        int threadCount = 10;
+        CountDownLatch ready = new CountDownLatch(threadCount);
+        CountDownLatch start = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(threadCount);
+
+        AtomicInteger createdCount = new AtomicInteger();
+        AtomicInteger replayedCount = new AtomicInteger();
+        Set<String> observedOrderIds = ConcurrentHashMap.newKeySet();
+        Set<String> observedReservationIds = ConcurrentHashMap.newKeySet();
+        Queue<String> unexpectedResponses = new ConcurrentLinkedQueue<>();
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(threadCount)) {
+            for (int i = 0; i < threadCount; i++) {
+                pool.submit(() -> {
+                    ready.countDown();
+                    try {
+                        start.await();
+                        ResponseEntity<String> response = postOrder("key-last-unit", SKU, 1);
+                        if (response.getStatusCode() == HttpStatus.CREATED) {
+                            JsonNode body = objectMapper.readTree(response.getBody());
+                            observedOrderIds.add(body.get("id").asText());
+                            observedReservationIds.add(body.get("reservationId").asText());
+                            createdCount.incrementAndGet();
+                        } else if (response.getStatusCode() == HttpStatus.OK) {
+                            JsonNode body = objectMapper.readTree(response.getBody());
+                            observedOrderIds.add(body.get("id").asText());
+                            observedReservationIds.add(body.get("reservationId").asText());
+                            replayedCount.incrementAndGet();
+                        } else {
+                            unexpectedResponses.add(response.getStatusCode() + ": " + response.getBody());
+                        }
+                    } catch (Throwable t) {
+                        unexpectedResponses.add(t.getClass().getSimpleName() + ": " + t.getMessage());
+                    } finally {
+                        done.countDown();
+                    }
+                });
+            }
+
+            assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(done.await(30, TimeUnit.SECONDS)).isTrue();
+        }
+
+        assertThat(unexpectedResponses).isEmpty();
+        assertThat(createdCount.get()).isEqualTo(1);
+        assertThat(replayedCount.get()).isEqualTo(threadCount - 1);
+        assertThat(observedOrderIds).hasSize(1);
+        assertThat(observedReservationIds).hasSize(1);
+
+        StockView stock = inventoryFacade.getStock(SKU);
+        assertThat(stock.availableQuantity()).isZero();
+        assertThat(stock.reservedQuantity()).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM orders", Integer.class)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM reservations", Integer.class)).isEqualTo(1);
+        assertThat(stubPaymentGateway.getInitiationCount()).isEqualTo(1);
+    }
+
     private ResponseEntity<String> postOrder(String idempotencyKey, String sku, int quantity) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
