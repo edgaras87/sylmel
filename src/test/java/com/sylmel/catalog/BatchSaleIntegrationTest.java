@@ -1,6 +1,7 @@
 package com.sylmel.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -210,6 +212,26 @@ class BatchSaleIntegrationTest {
                 .andExpect(jsonPath("$.errors.sku").exists())
                 .andExpect(jsonPath("$.errors.unitPriceCents").exists())
                 .andExpect(jsonPath("$.errors.initialQuantity").exists());
+    }
+
+    @Test
+    void overlongNameDoesNotMapToDuplicateSkuConflict() throws Exception {
+        String overlongName = "A".repeat(256);
+        String payload =
+                """
+                {
+                  "sku": "BF-2026-LONG-NAME",
+                  "name": "%s",
+                  "unitPriceCents": 1850,
+                  "initialQuantity": 10
+                }
+                """
+                        .formatted(overlongName);
+
+        assertThatThrownBy(() -> mockMvc.perform(post("/api/v1/batch-sales")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload)))
+                .hasCauseInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test

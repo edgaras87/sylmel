@@ -7,6 +7,7 @@ import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
 import java.time.Clock;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -47,10 +48,13 @@ public class BatchSaleService implements CatalogFacade {
         try {
             saved = batchSaleRepository.saveAndFlush(batchSale);
         } catch (DataIntegrityViolationException ex) {
-            throw new DomainException(
-                    "BATCH_SALE_ALREADY_EXISTS",
-                    HttpStatus.CONFLICT,
-                    "Batch sale already exists for SKU: " + normalizedSku);
+            if (isDuplicateSkuViolation(ex)) {
+                throw new DomainException(
+                        "BATCH_SALE_ALREADY_EXISTS",
+                        HttpStatus.CONFLICT,
+                        "Batch sale already exists for SKU: " + normalizedSku);
+            }
+            throw ex;
         }
         StockView stock = inventoryFacade.initializeStock(saved.getSku(), request.initialQuantity());
 
@@ -107,6 +111,18 @@ public class BatchSaleService implements CatalogFacade {
         return batchSaleRepository
                 .findByIdForUpdate(id)
                 .orElseThrow(() -> notFound("ID", id.toString()));
+    }
+
+    private static boolean isDuplicateSkuViolation(DataIntegrityViolationException ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException cve
+                    && "uq_batch_sales_sku".equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     private static DomainException notFound(String field, String value) {
