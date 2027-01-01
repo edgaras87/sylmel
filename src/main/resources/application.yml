@@ -22,4 +22,4 @@ sylmel:
     expiry-sweep-delay: ${SYLMEL_INVENTORY_EXPIRY_SWEEP_DELAY:PT30S}
     expiry-sweep-batch-size: ${SYLMEL_INVENTORY_EXPIRY_SWEEP_BATCH_SIZE:50}
   payments:
-    webhook-secret: ${SYLMEL_PAYMENTS_WEBHOOK_SECRET:dev-webhook-secret}
+    webhook-secret: ${SYLMEL_PAYMENTS_WEBHOOK_SECRET}

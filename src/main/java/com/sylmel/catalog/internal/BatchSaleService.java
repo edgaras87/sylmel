@@ -7,6 +7,8 @@ import com.sylmel.inventory.StockView;
 import com.sylmel.shared.DomainException;
 import java.time.Clock;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,7 +44,18 @@ public class BatchSaleService implements CatalogFacade {
 
         BatchSale batchSale = BatchSale.schedule(
                 normalizedSku, request.name(), request.unitPriceCents(), clock.instant());
-        BatchSale saved = batchSaleRepository.save(batchSale);
+        BatchSale saved;
+        try {
+            saved = batchSaleRepository.saveAndFlush(batchSale);
+        } catch (DataIntegrityViolationException ex) {
+            if (isDuplicateSkuViolation(ex)) {
+                throw new DomainException(
+                        "BATCH_SALE_ALREADY_EXISTS",
+                        HttpStatus.CONFLICT,
+                        "Batch sale already exists for SKU: " + normalizedSku);
+            }
+            throw ex;
+        }
         StockView stock = inventoryFacade.initializeStock(saved.getSku(), request.initialQuantity());
 
         return toResponse(saved, stock);
@@ -50,7 +63,8 @@ public class BatchSaleService implements CatalogFacade {
 
     @Transactional
     public BatchSaleResponse openBatchSale(UUID id) {
-        BatchSale batchSale = findOrThrow(id);
+        // Lock row so concurrent open/close transitions serialize under READ COMMITTED.
+        BatchSale batchSale = findForUpdateOrThrow(id);
         batchSale.open(clock.instant());
         BatchSale saved = batchSaleRepository.save(batchSale);
         StockView stock = inventoryFacade.getStock(saved.getSku());
@@ -59,7 +73,8 @@ public class BatchSaleService implements CatalogFacade {
 
     @Transactional
     public BatchSaleResponse closeBatchSale(UUID id) {
-        BatchSale batchSale = findOrThrow(id);
+        // Lock row so concurrent open/close transitions serialize under READ COMMITTED.
+        BatchSale batchSale = findForUpdateOrThrow(id);
         batchSale.close(clock.instant());
         BatchSale saved = batchSaleRepository.save(batchSale);
         StockView stock = inventoryFacade.getStock(saved.getSku());
@@ -92,8 +107,22 @@ public class BatchSaleService implements CatalogFacade {
         return toView(batchSale);
     }
 
-    private BatchSale findOrThrow(UUID id) {
-        return batchSaleRepository.findById(id).orElseThrow(() -> notFound("ID", id.toString()));
+    private BatchSale findForUpdateOrThrow(UUID id) {
+        return batchSaleRepository
+                .findByIdForUpdate(id)
+                .orElseThrow(() -> notFound("ID", id.toString()));
+    }
+
+    private static boolean isDuplicateSkuViolation(DataIntegrityViolationException ex) {
+        Throwable cause = ex;
+        while (cause != null) {
+            if (cause instanceof ConstraintViolationException cve
+                    && "uq_batch_sales_sku".equalsIgnoreCase(cve.getConstraintName())) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     private static DomainException notFound(String field, String value) {

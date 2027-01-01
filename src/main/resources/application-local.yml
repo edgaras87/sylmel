@@ -1,0 +1,3 @@
+sylmel:
+  payments:
+    webhook-secret: ${SYLMEL_PAYMENTS_WEBHOOK_SECRET:local-dev-webhook-secret}

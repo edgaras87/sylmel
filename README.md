@@ -95,13 +95,13 @@ podman compose up -d
 # or: docker compose up -d
 ```
 
-Run the application:
+Run the application with the `local` profile (provides a local-only webhook secret default):
 
 ```bash
-mvn spring-boot:run
+mvn spring-boot:run -Dspring-boot.run.profiles=local
 ```
 
-Datasource settings can be overridden via standard Spring environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
+Outside the `local` profile, `SYLMEL_PAYMENTS_WEBHOOK_SECRET` is required at startup (fail-fast). Datasource settings can be overridden via standard Spring environment variables (`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`).
 
 ---
 

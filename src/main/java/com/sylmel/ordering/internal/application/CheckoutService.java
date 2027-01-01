@@ -52,6 +52,16 @@ public class CheckoutService {
             // Simultaneous double-click race: Tx 1 rolled back on uq_orders_idempotency_key; read winning order (Lens 4A).
             Order winner = orderRepository.findByIdempotencyKey(idempotencyKey).orElseThrow(() -> ex);
             return replayExistingOrder(winner, sku, quantity);
+        } catch (DomainException ex) {
+            // Same Idempotency-Key racing for the last unit: losing thread hits INSUFFICIENT_STOCK
+            // after the winning thread commits stock + order, so replay if the key already exists.
+            if ("INSUFFICIENT_STOCK".equals(ex.getCode())) {
+                Optional<Order> winner = orderRepository.findByIdempotencyKey(idempotencyKey);
+                if (winner.isPresent()) {
+                    return replayExistingOrder(winner.get(), sku, quantity);
+                }
+            }
+            throw ex;
         }
 
         PaymentSession session;

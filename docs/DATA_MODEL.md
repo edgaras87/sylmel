@@ -117,7 +117,7 @@ flowchart TB
 
     subgraph Compensate["Compensate PSP Failure"]
         direction LR
-        C1["1. reservations: FOR UPDATE"]:::lock --> C2["2. stocks: FOR UPDATE"]:::lock --> C3["3. orders: UPDATE unlocked"]:::write
+        C1["1. reservations: FOR UPDATE"]:::lock --> C2["2. stocks: FOR UPDATE"]:::lock --> C3["3. orders: FOR UPDATE"]:::lock
     end
 
     subgraph Webhook["Payment Webhook (dedup ON CONFLICT)"]
@@ -128,7 +128,7 @@ flowchart TB
 
     subgraph Expiry["Expiry Sweep"]
         direction LR
-        E1["1. reservations: FOR UPDATE SKIP LOCKED"]:::lock --> E2["2. stocks: FOR UPDATE"]:::lock --> E3["3. orders: FOR UPDATE"]:::lock
+        E1["1. reservations: FOR UPDATE SKIP LOCKED"]:::lock --> E2["2. stocks: FOR UPDATE (sorted sku)"]:::lock --> E3["3. orders: FOR UPDATE"]:::lock
     end
 
     Checkout ~~~ Compensate ~~~ Webhook ~~~ Expiry
@@ -142,10 +142,12 @@ flowchart TB
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Place order (Tx 1)** | `OrderPlacementTx` | `INSERT` *(new)* | `FOR UPDATE` | `INSERT` *(`UNIQUE` key)* | PSP session — after Tx 1 commits (`CheckoutService`) |
 | **Attach payment session (Tx 2)** | `OrderPlacementTx` | — | — | `UPDATE` *(unlocked)* | None |
-| **Compensate PSP failure** | `OrderPlacementTx` | `FOR UPDATE` | `FOR UPDATE` | `UPDATE` *(unlocked)* | None |
+| **Compensate PSP failure** | `OrderPlacementTx` | `FOR UPDATE` | `FOR UPDATE` | `FOR UPDATE` | None |
 | **Payment webhook** | `PaymentWebhookService` + `OrderPaymentEventListener` | `FOR UPDATE` | `FOR UPDATE` | `FOR UPDATE` | PSP auto-refund — after commit (`@TransactionalEventListener`) |
-| **Expiry sweep** | `InventoryService` + `OrderReservationEventListener` | `FOR UPDATE SKIP LOCKED` | `FOR UPDATE` | `FOR UPDATE` | None |
+| **Expiry sweep** | `InventoryService` + `OrderReservationEventListener` | `FOR UPDATE SKIP LOCKED` | `FOR UPDATE` *(sorted `sku`)* | `FOR UPDATE` | None |
 
 - **Checkout two-transaction split (`Tx 1 → PSP → Tx 2`):** `CheckoutService.placeOrder` is non-transactional—it commits **Tx 1** (reserve stock + create order) before calling the external PSP, then commits **Tx 2** (save payment session) or runs **Compensate PSP failure**, so PostgreSQL locks and connections are never held across network calls.
+- **Multi-SKU expiry sweep lock order:** `FOR UPDATE SKIP LOCKED` partitions `reservations` across overlapping sweepers, while pre-locking distinct `stocks` rows in ascending `sku` order prevents AB-BA deadlocks when a batch spans multiple SKUs (since PostgreSQL holds row locks until transaction commit).
+- **Single-table `BatchSale` transitions:** `BatchSaleService.openBatchSale` and `closeBatchSale` acquire `SELECT ... FOR UPDATE` on `batch_sales` (`findByIdForUpdate`) so concurrent transitions serialize under `READ COMMITTED` and a delayed `open` cannot reopen a `CLOSED` sale.
 - **Webhook deduplication:** `payment_webhook_events` runs `INSERT ... ON CONFLICT (psp_event_id) DO NOTHING` at the start of the webhook transaction (serialized by its `UNIQUE` index, no `FOR UPDATE`).
 - **Pure reads** (`getStock`, `getAvailability`, `getOrder`, `getReservation`) acquire **zero** row locks (PostgreSQL MVCC).
