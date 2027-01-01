@@ -196,7 +196,8 @@ class ReservationExpiryIntegrationTest {
             Future<CommitReservationResult> commitFuture =
                     pool.submit(() -> inventoryFacade.commitReservation(order.reservationId()));
 
-            Thread.sleep(150);
+            // Confirm commitReservation is blocked on PostgreSQL's row lock before advancing the clock.
+            awaitLockWait();
             // Deadline passes while commitReservation is waiting on the lock.
             mutableClock.advance(Duration.ofSeconds(2));
             releaseLock.countDown();
@@ -309,4 +310,25 @@ class ReservationExpiryIntegrationTest {
     }
 
     private record PlacedOrder(UUID orderId, UUID reservationId) {}
+
+    private void awaitLockWait() throws InterruptedException {
+        long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadlineNanos) {
+            Integer waiting = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND pid <> pg_backend_pid()
+                      AND state = 'active'
+                      AND wait_event_type = 'Lock'
+                    """,
+                    Integer.class);
+            if (waiting != null && waiting > 0) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError("Timed out waiting for concurrent transaction to block on PostgreSQL row lock");
+    }
 }

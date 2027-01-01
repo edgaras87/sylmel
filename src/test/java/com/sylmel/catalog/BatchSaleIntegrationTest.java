@@ -303,8 +303,8 @@ class BatchSaleIntegrationTest {
                             post("/api/v1/batch-sales/{id}/open", id))
                     .andReturn());
 
-            // Give Tx 2 a brief moment to hit the FOR UPDATE lock before Tx 1 closes and commits.
-            Thread.sleep(150);
+            // Confirm Tx 2 is blocked on PostgreSQL's row lock before Tx 1 closes and commits.
+            awaitLockWait();
             releaseLock.countDown();
 
             closingTx.get(10, TimeUnit.SECONDS);
@@ -320,6 +320,27 @@ class BatchSaleIntegrationTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    private void awaitLockWait() throws InterruptedException {
+        long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadlineNanos) {
+            Integer waiting = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND pid <> pg_backend_pid()
+                      AND state = 'active'
+                      AND wait_event_type = 'Lock'
+                    """,
+                    Integer.class);
+            if (waiting != null && waiting > 0) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError("Timed out waiting for concurrent transaction to block on PostgreSQL row lock");
     }
 
     private String createBatchSale(String sku, int unitPriceCents, int initialQuantity) throws Exception {
